@@ -6,10 +6,14 @@
 // First launch: read the welcome cards, choose the game, roll a whole vampire.
 async function welcome(u) {
   // The cards slide sideways (a scroll, not a DOM change), so a "Next" tap may look like it did nothing.
-  // "Next" also matches the Roll button's name ("…your next prompt") behind the overlay, so
-  // stop as soon as the last card's button appears.
-  for (let i = 0; i < 4 && !(await u.sees("Make my vampire")); i++) await u.tap("Next", { mayDoNothing: true });
-  await u.tap("Make my vampire");
+  // The plain label "Next" also matches the Roll button's name ("…your next prompt") behind the
+  // overlay, so tap the welcome's own button, and stop once the last card (or, after a double tap,
+  // the game chooser) is showing.
+  const open = () => u.eval(() => document.getElementById("welcomeOverlay").classList.contains("show"));
+  for (let i = 0; i < 4 && (await open()) && !(await u.sees("Make my vampire")); i++) {
+    await u.tap({ css: "#welcomeNext", label: "Next card" }, { mayDoNothing: true });
+  }
+  if (await open()) await u.tap("Make my vampire");
 }
 async function newVampire(u) {
   await welcome(u);
@@ -121,8 +125,8 @@ module.exports = {
   // A mistake: lose a Skill by accident on its card. The sheet then offers Restore (and ⋯ → Undo).
   undo: [{ id: "lose-skill", what: "Lose a Skill by mistake",
     async mistake(u) {
-      for (let i = 0; i < 4 && !(await u.sees("Make my vampire")); i++) await u.tap("Next", { mayDoNothing: true });
-      for (const t of ["Make my vampire", "Thousand Year Old Vampire", "Surprise me", "Begin"]) await u.tap(t);
+      await welcome(u);
+      for (const t of ["Thousand Year Old Vampire", "Surprise me", "Begin"]) await u.tap(t);
       await u.wait(3000);
       if (await u.sees("Got it")) await u.tap("Got it");
       await u.tap("Vampire"); await u.tap("Skills");

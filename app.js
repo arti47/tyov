@@ -3016,10 +3016,16 @@ var WELCOME_SEEN_KEY = 'tyov_welcome_seen';
 // Tap guard: a quick double tap on a button that opens or closes a screen
 // would land its second tap on whatever appears underneath (the game chooser,
 // the nav bar). Swallow clicks for a moment after any such switch.
-var tapGuardUntil = 0;
-function guardTaps(ms) { tapGuardUntil = Date.now() + (ms || 350); }
+// Only a tap near the one that switched the screen counts as the stray half
+// of a double tap; a quick, deliberate tap elsewhere goes through.
+var tapGuardUntil = 0, tapGuardX = 0, tapGuardY = 0, lastTapX = -999, lastTapY = -999;
+function guardTaps(ms) { tapGuardUntil = Date.now() + (ms || 700); tapGuardX = lastTapX; tapGuardY = lastTapY; }
 document.addEventListener('click', function (ev) {
-    if (Date.now() < tapGuardUntil) { ev.preventDefault(); ev.stopPropagation(); }
+    if (Date.now() < tapGuardUntil && Math.abs(ev.clientX - tapGuardX) < 40 && Math.abs(ev.clientY - tapGuardY) < 40) {
+        ev.preventDefault(); ev.stopPropagation();
+        return;
+    }
+    lastTapX = ev.clientX; lastTapY = ev.clientY;
 }, true);
 
 function openOverlay(id) {
@@ -3539,6 +3545,7 @@ function dismissChips(containerId) {
 //     the traits instead of naming the same resource three times
 //   - Memory themes are drawn from the theme group for that step
 function surpriseMe() {
+    guardTaps(); // the review card slides in under the finger
     var pack = activeSettingPack();
     if (!pack || typeof memoryTemplates === 'undefined') return;
 
@@ -4361,6 +4368,7 @@ function toggleMainMenu() {
     var m = el('mainMenu'), b = el('btnMenu');
     if (!m) return;
     var open = m.hidden;
+    if (open) guardTaps(); // a double tap shouldn't open and shut it at once
     m.hidden = !open;
     if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (open) { var f = m.querySelector('button:not([disabled])'); if (f) f.focus(); }
@@ -4741,6 +4749,7 @@ function dismissTour() {
     var tip = el('tourTip');
     var stage = tip && tip.getAttribute('data-for');
     if (!stage) return;
+    guardTaps(); // the controls below slide up into the tip's place
     var seen = tourSeen();
     if (seen.indexOf(stage) === -1) seen.push(stage);
     try { localStorage.setItem('tyov_tour_seen', JSON.stringify(seen)); } catch (e) { /* private mode */ }

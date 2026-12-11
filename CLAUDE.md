@@ -75,8 +75,7 @@ npm run bots:ux:all    # all 21 personas → bots/reports/ux/index.html
 **UX bots notes** (keep the adapter in step when you change labels the tasks tap: “Next”, “Make my
 vampire”, the game-card names, “Surprise me”, “Begin”, “Roll”, “Continue”, “Next →”, “Keep it”,
 the Keep shelf's `.vessel.is-open`, the nav tabs, the Memories tile, ⋯ → “What the words mean”,
-the trait sheet's “Lose”/“Restore”): the welcome loop stops at “Make my vampire” because “Next”
-also matches the Roll button's name (“…your next prompt”) behind the overlay, and its taps are
+the trait sheet's “Lose”/“Restore”): the welcome loop taps `#welcomeNext` by css (the label “Next” also matches the Roll button's name, “…your next prompt”, behind the overlay) and stops at “Make my vampire” or once a double tap has already opened the chooser; its taps are
 `mayDoNothing` (the cards slide by scrolling, not a DOM change) — the leftover rage-tap warnings
 at that spot are the same artefact. `accept` lists the owner-accepted design choices (jargon,
 equal choices on Keep / Vampire / option cards, the glossary's single Got it, one-handed reach,
@@ -597,8 +596,8 @@ under that subpath. Every asset the SW precaches must stay same-origin/relative.
   `editName(open)` toggles the editor; `nameKeydown` closes on Enter/Esc
   (`preventDefault`, or Enter re-clicks the just-focused title button).
   `syncThemeColor()` keeps `<meta name="theme-color">` in step with the theme.
-- **Tap guard**: `guardTaps(ms)` (app.js) swallows clicks for ~350 ms (a capture listener);
-  `openOverlay`/`closeOverlay`, `finishSetup` and the SYMA setup's close call it. Call it when
+- **Tap guard**: `guardTaps(ms)` (app.js) swallows clicks for ~700 ms within 40px of the tap that switched the screen (a capture listener), so deliberate fast taps elsewhere still work;
+  `openOverlay`/`closeOverlay`, `finishSetup`, the SYMA setup's close `dismissTour` (the controls slide up into the tip), both Surprise me buttons and opening the ⋯ menu call it. Call it when
   you add another full-screen open/close.
 - **Setup drafts**: while either creation deck is open, `saveSetupDraft` (on input/change and each
   card change) stores its fields, card and setting pack under `<slot key>_setup`;

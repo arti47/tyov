@@ -324,6 +324,7 @@ function symaFillRels() {
 }
 // Fill every blank card from one setting, then show the review card.
 function symaSurprise() {
+    guardTaps();
     if (!symaPack) symaPack = symaIdeaPacks[Math.floor(Math.random() * symaIdeaPacks.length)];
     function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
     function fill(id, t) { var f = el(id); if (f && !f.value.trim()) { f.value = t; autoGrow(f); } }
