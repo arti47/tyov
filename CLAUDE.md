@@ -80,8 +80,11 @@ the trait sheet's “Lose”/“Restore”): the welcome loop taps `#welcomeNext
 at that spot are the same artefact. `accept` lists the owner-accepted design choices (jargon,
 equal choices on Keep / Vampire / option cards, the glossary's single Got it, one-handed reach,
 the rage-tap artefact), each with a `why`. A veteran persona starts with the step tips seen
-(`tyov_tour_seen`). First baseline (21 personas): **ease 92/100**, 78 fail, ~1.9k warn; after the fixes: see
-**UX bot fixes** in the Roadmap's Done list.
+(`tyov_tour_seen`). First baseline (21 personas): **ease 92/100**, 78 fail, ~1.9k warn. After the fixes (see **UX
+bot fixes** in the Roadmap's Done list): quick set ease 100, 0 fail; all personas ease ~100, 1 fail,
+24 warn over 144 of 147 runs (the run was cut off by a timeout — allow it ≥ 35 min); only the chaos
+tester leaves two tasks unfinished. Left as warnings: SYMA's Roll pill doesn't stand out from the
+header buttons (no-primary).
 
 ## File map
 
