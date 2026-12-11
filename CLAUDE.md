@@ -26,6 +26,12 @@ Guidance for AI agents (and humans) working in this repository.
 
 ## What this project is
 
+> **Two games.** Since the SYMA release the app also plays **So You’ve Met a
+> Thousand Year Old Vampire** (Tim Hutchings, 2026) — see
+> [The second game](#the-second-game-so-youve-met-a-thousand-year-old-vampire).
+> Each save slot holds one game; everything below this note describes the
+> original *Thousand Year Old Vampire* unless it says otherwise.
+
 **Thousand Year Old Vampire — Companion** ("Vampire Chronicle") is a
 browser-based companion app for the solo, single-player journaling tabletop RPG
 *Thousand Year Old Vampire* by Tim Hutchings. The player rolls dice to move
@@ -69,17 +75,19 @@ npm run lint      # ESLint (needs `npm install` first; no network = skip)
 |------|---------|
 | `index.html` | The UI markup only. An inline **SVG icon sprite** (`<symbol id="i-*">`: moon/character/journal/eye/quill/die/dots/undo/key/help/book/skill/resource/mark/check/skull/person-plus/flame, plus star/mist/vast/paw (Memory states), bell/hourglass/save/warn (banners), sparkle/bulb/back/diary/people/shuffle — **no emoji in the UI**, use these; plus line-art illustrations `art-hero`/`art-grave`/`art-diary`/`art-journal` and 15 Prompt vignettes `art-v-*` (moon/grave/blood/fire/sea/road/city/book/coin/crown/church/eye/mirror/bat/person, viewBox 160×56), stroked with `currentColor`; used via `<use href="#…">`). The `.app-header` holds the **vampire's name as the page title** (`#nameDisplay`; the quill reveals `#nameEditRow` with `#currentName` + Adopt New Name) and one `⋯` button (`#btnMenu`) opening `#mainMenu`: Meaning oracle (`#btnOracle`), Undo, Keeper’s tools, How to play, What the words mean, Settings, and `#saveStatus`. Then short warnings/nudges, a sticky `#promptBanner` (current Prompt on non-Night tabs), and **three tabs** — **Night** (`#panel-play`), **Vampire** (`#panel-character`), **Chronicle** (`#panel-journal`) — top tabs on desktop, a fixed bottom bar on ≤680px. `#panel-settings` is reached from the menu (not in the nav); `#panel-diary` is an empty legacy panel (the Diary lives on the Vampire tab). Night = `.night#night[data-stage]` with the `ol.beats` tracker and one `.stage` block per beat (roll/reveal/obey/write/gain/remember). The Vampire panel is `#vHome` (portrait: `#vSigil`, `#vSub`, `#candlesChar`, `#vTiles`, `#nameHistory`) plus six `.v-room[data-room]` sections inside `#traitsContainer` (memories/diary/skills/resources/people/marks, each with a `.room-head` ← back button); the people room has `#constellation`. Also the setup wizard — a **card deck** (`#wizChapters`, `#wizCount`, 17 `.wiz-card`s inside `#wizCards`, each with `data-ch` + `data-sug` (trait pool) or `data-tpl` (Memory template) and a `.wiz-sugs` box, then the `.wiz-review` card with `#wizReview`; `#wizErr`, `#wizBack`/`#wizNext`, `#wizSurprise`), the 4-card swipe `#welcomeOverlay` (`#welcomeTrack`/`#welcomeDots`), `#glossaryOverlay`, `#appModal`, `#keeperSheet` and `#editSheet` (bottom sheets on phones, dialogs on desktop), and the oracle panel. Help text sits behind ⓘ dots (`.help-dot` toggles the following `.section-help`). Loads `logic.js` → `data.js` → `app.js`. No inline CSS. |
 | `styles.css` | All styles. Opens with self-hosted `@font-face` rules (**Cinzel** display, **EB Garamond** body) and a **design-token layer**: type scale (`--fs-*`), spacing (`--sp-*`), radii (`--r-*`), and colour roles (`--bg`, `--surface`/`-2`/`-3`, `--ink`/`-soft`/`-muted`/`-faint`, `--accent`/`--accent-hover`/`--accent-ink`/`--on-accent`, `--gold`, `--moss`, `--steel`, `--amber-ink`, `--border`/`-strong`, shadows, `--page-bg`/`--surface-bg`). Two themes: **candlelit night** (`:root`, default) and **aged parchment** (`body.light-mode`, with an inline-SVG paper grain). The old names (`--bg-color`, `--accent-color`, …) survive as **aliases declared on `body`** (not `:root`) so they follow the active theme. Buttons: filled primary, `.btn-strike` = outlined secondary, `.btn-success`, `.btn-danger`. Then layout, components, `:focus-visible` gold outlines. Ends with a `@media (max-width: 680px)` block for the responsive/mobile layout; form controls use `min-width: 0` and the body has `overflow-x: hidden` so nothing scrolls sideways on phones. The body padding adds `env(safe-area-inset-*)` (with `viewport-fit=cover` in the `<head>`) so header content clears the iOS notch/status bar. The guided prompt-action buttons stack as a centered caption over two equal-width-button rows (`.prompt-actions` column + `.prompt-action-btns`; the second row is the green `.btn-add` quick-creates). `.play-recap`/`.recap-input` style the collapsible Play-tab trait recap, `.entry-actions` the File/Save entry buttons, `.slot-list`/`.slot-row` the Settings chronicle chooser, and `.welcome-*`/`.glossary`/`.section-help`/`.step-help`/`.coach-line`/`.advanced-bar` the onboarding layer (`.modal-content` scrolls internally so a long explainer never pushes its title off a phone screen). A trailing `@media print` block hides all chrome and prints only `#journalTabContent` (B9). Free-form textareas marked `.autogrow` (Experiences, the setup Memory steps, the prompt journal, the Boxed Experience) size themselves to their content via `autoGrow`/`autoGrowAll`; `#journalTabContent` is capped to a 70ch measure. Tappable suggestion chips are `button.spark-tap` (wrapping) with a `.spark-dismiss` ✕ (Meaning spark on Memory sheets). Later sections (appended in order) style the Night ritual, the Vampire portrait/rooms/constellation (`.v-home`, `.v-tile`, `.v-pips`, `.v-room`, `.room-head`, `.constellation`/`.star`), the setup card deck (`.wiz-shell`, `.wiz-chapters`, `.wiz-card`, `.sug-card`, `.sug-titles`, `.sug-weave`, `.rv-*` review rows), and the Chronicle timeline (`.timeline`, `.tl-node`, `.tl-seal`, `.chron-more`). |
-| `logic.js` | **Pure**, DOM-free helpers shared by the app and tests: `escapeHtml`, `getTier`, `getPromptText`, `parseMarkdown`, `rollDice` (RNG injectable), `resolveTraitAction` (Skill/Resource substitution ladder), `rollMeaning` (d100 → meaning-table word), `pickSuggestions` (n distinct setup-wizard example entries), `fillTemplate` (substitutes `{skill}`/`{resource}`/`{character}`/`{character2}`/`{sire}` in a Memory sentence template — capitalised tokens give a sentence-initial form, `{character2}` is always a different person, one pick per token kind, with fallbacks) and `traitForms` (normalises a tagged pool entry **or** a plain player-typed string to `full`/`short`/`name`), the gauge helpers `candleStates` (per-slot `lit`/`unlit`/`lost` for the Memory candles) and `trackMarks` (visited Prompts for the 1–80 track), `monogram` (Character initials + a stable hue for the wax-seal sigil), `promptActions` (reads a Prompt's text and returns the bookkeeping it asks for: `check`, `loseSkill`, `lose`, `kill`, `allMortals`, `newSkill`, `newResource`, `newCharacter`, `mark`, `loseMark`, `memory`; a conditional “create a mortal if none are available” / “if you have no living Characters … create” is dropped from `newCharacter` when the Prompt also has `kill` (`CONDITIONAL_CREATE`) — the Kill picker's `+ New mortal Character` covers it (1a, 5a); without a kill (3a) it stays), the night-ritual helpers `STAGES`/`normTurn`/`nextStage(stage, hasLoss, hasGain)`/`prevStage` (stage order roll→reveal→obey→write→gain→remember; `obey`/`gain` are skipped when the Prompt asks for nothing of that kind) `eraFor(prompt)` (`ERAS`: 1–20 candle, 21–40 lantern, 41–60 gas, 61–80 electric — atmosphere only), `promptVignette` (picks the Prompt card's picture from the *story* sentences — sentences starting with a game instruction are ignored — by ordered keyword groups `VIGNETTES`, default `moon`) and `splitActions` (+`GAIN_ACTIONS`: `newSkill`/`newResource`/`newCharacter`/`mark` go to `gain`, everything else to `loss`), and the save-state helpers `genId`/`defaultState`/`normMem`/`normalizeState` (+`SAVE_VERSION`). Exposed as `window.TYOV` in the browser and `module.exports` in Node. |
+| `logic.js` | **Pure**, DOM-free helpers shared by the app and tests: `escapeHtml`, `getTier`, `getPromptText`, `parseMarkdown`, `rollDice` (RNG injectable), `resolveTraitAction` (Skill/Resource substitution ladder), `rollMeaning` (d100 → meaning-table word), `pickSuggestions` (n distinct setup-wizard example entries), `fillTemplate` (substitutes `{skill}`/`{resource}`/`{character}`/`{character2}`/`{sire}` in a Memory sentence template — capitalised tokens give a sentence-initial form, `{character2}` is always a different person, one pick per token kind, with fallbacks) and `traitForms` (normalises a tagged pool entry **or** a plain player-typed string to `full`/`short`/`name`), the gauge helpers `candleStates` (per-slot `lit`/`unlit`/`lost` for the Memory candles) and `trackMarks` (visited Prompts for the 1–80 track), `monogram` (Character initials + a stable hue for the wax-seal sigil), `promptActions` (reads a Prompt's text and returns the bookkeeping it asks for: `check`, `loseSkill`, `lose`, `kill`, `allMortals`, `newSkill`, `newResource`, `newCharacter`, `mark`, `loseMark`, `memory`; a conditional “create a mortal if none are available” / “if you have no living Characters … create” is dropped from `newCharacter` when the Prompt also has `kill` (`CONDITIONAL_CREATE`) — the Kill picker's `+ New mortal Character` covers it (1a, 5a); without a kill (3a) it stays), the night-ritual helpers `STAGES`/`normTurn`/`nextStage(stage, hasLoss, hasGain)`/`prevStage` (stage order roll→reveal→obey→write→gain→remember; `obey`/`gain` are skipped when the Prompt asks for nothing of that kind) `eraFor(prompt)` (`ERAS`: 1–20 candle, 21–40 lantern, 41–60 gas, 61–80 electric — atmosphere only), `promptVignette` (picks the Prompt card's picture from the *story* sentences — sentences starting with a game instruction are ignored — by ordered keyword groups `VIGNETTES`, default `moon`) and `splitActions` (+`GAIN_ACTIONS`: `newSkill`/`newResource`/`newCharacter`/`mark` go to `gain`, everything else to `loss`), the save-state helpers `genId`/`defaultState`/`normMem`/`normalizeState` (+`SAVE_VERSION`), and the **second game's** rules helpers `SYMA_TYPES`/`SYMA_PROMPTS`, `symaTypesIn`, `symaParseChanges` (an option's “Change X into Y” / “Begin a New Arc with …” → `{from, to}` / `{newArc, to}`; `'any'` for “any Experience”; tolerates the book's “Change a Trust or Betrayal a Life”), `symaEffects` (Skulls taken/removed, Check the Coffin, Tell a Story, Relationship Skulls, create a Relationship, endings, Return to Normal / go to Prompt N, 83b's d10 Skulls + d6 in the Coffin + count-from-Prompt-50, 86a's 3d10 back, 1b's proxy rule, lasting rules, 70a's strike-and-replace, no-write), `symaEntriesFor`, `symaNextPrompt` (count from Prompt 5 — or 1 — on the first roll; a used-up Prompt passes to the next), `symaTier`, `symaEligibleArcs` (only an Arc's **bottom** Experience can be Changed), `symaCoffin` (dice total < Skulls ⇒ the story ends), `symaWorm`/`symaWormCell`. Exposed as `window.TYOV` in the browser and `module.exports` in Node. |
 | `app.js` | The game engine: the `state` object, render-from-state functions, save/load + v1→v2 migration, full-state undo stack, dice/prompts, traits/memories/diary, triggers, guided prompt actions, nudges, the Meaning Oracle, import/export. |
+| `data-syma.js` | **So You’ve Met…** text, bundled at the owner’s request (the book is ©2026 Petit Guignol LLC — the owner chose to publish it with the app): `const symaPrompts` (`1..95` → `{ a, b, c }`, each `{ text, options?: [opt1, opt2] }`; 86–93 have a/b, 94–95 a single `a`) and `const symaAlt` (Appendix I: 341 `{ n, g: 'sequence'|'first'|'second'|'third', t }`). **Generated** from the plaintext book by a parser (Entry/Option markers, NFKC ligature clean-up, wrapped-line joining) — regenerate rather than hand-edit. Known source gap: 25b option 1 repeats the entry text and has no instruction. |
+| `syma.js` | The second game's UI and state (`syma`), loaded after `app.js`; see the section on the second game. |
 | `data.js` | The prompt database: `const promptDB`, keyed `1..80`, each with tiers `a`/`b`/`c` (first/second/third visit). Also `const meaningTable` — the 100-word Meaning Oracle list (1-indexed by a d100 roll) — `const settingPacks`, **six coherent setting packs** (Medieval Europe, Norse Coast, Silk Road, West African Sahel, Imperial China, Mesoamerica), each with 8 `names`/`skills`/`resources`/`characters`/`marks`; skills/resources/characters are **tagged** (`{ text, short }` / `{ text, name }`) so templates can substitute them mid-sentence without breaking grammar. And `const memoryTemplates` (`themes.{life,combine,turning}`/`life`/`combine`/`turning`), the sentence-starter templates behind 💡 Sentence starter and Surprise me. |
 | `assets/fonts/*.woff2` | Self-hosted Latin subsets: Cinzel 600/700, EB Garamond 400/400-italic/600 (~112 KB), precached by the SW and `<link rel=preload>`ed. Licences in `assets/fonts/OFL-*.txt` (SIL OFL 1.1). |
 | `assets/dice.wav`, `assets/page.wav` | Bundled, precached sound effects (dice roll, page turn) — local so audio works offline. Generated lightweight WAVs. |
 | `assets/icon-192.png`, `assets/icon-512.png`, `assets/icon-180.png` | PWA / home-screen icons (192 & 512 for the manifest incl. `maskable`; 180 for the iOS `apple-touch-icon`). Generated PNGs (blood-red field, dark moon, white fangs). |
 | `manifest.json` | PWA manifest: name/short_name/description, `start_url`/`scope`/`id` (all relative so it works under a Pages subpath), `standalone`, colors, and PNG icons (`any` + `maskable`). Drives "Add to Home Screen". |
-| `sw.js` | Service worker. `CACHE_NAME` = `vampire-chronicle-v45`. Precaches assets (incl. `assets/*.wav`, `assets/icon-*.png` and `assets/fonts/*.woff2`), deletes old caches on activate, network-first for navigations + same-origin html/js/css/json (avoids version skew), stale-while-revalidate for other assets. **Does not `skipWaiting()` on install** — it waits so the page can offer "tap to update", and calls `skipWaiting()` only on a `SKIP_WAITING` message. |
+| `sw.js` | Service worker. `CACHE_NAME` = `vampire-chronicle-v46`. Precaches assets (incl. `assets/*.wav`, `assets/icon-*.png` and `assets/fonts/*.woff2`), deletes old caches on activate, network-first for navigations + same-origin html/js/css/json (avoids version skew), stale-while-revalidate for other assets. **Does not `skipWaiting()` on install** — it waits so the page can offer "tap to update", and calls `skipWaiting()` only on a `SKIP_WAITING` message. |
 | `.github/workflows/pages.yml` | GitHub Actions workflow: on push to `main`, runs `npm test` then deploys the repo root to **GitHub Pages**. Requires Pages Source = "GitHub Actions" (one-time repo setting). |
 | `.github/workflows/ci.yml` | CI workflow: on push to `main` and on PRs, runs `npm ci` → `npm test` → `npm run lint`. |
-| `tests/logic.test.js` | Unit tests for `logic.js` (escaping, tiers, prompt text, markdown, dice, `resolveTraitAction`, `rollMeaning`, `pickSuggestions`, `fillTemplate`, `traitForms`, `candleStates`, `trackMarks`, `monogram`, `promptActions`, the turn stages (`nextStage`/`prevStage`/`normTurn`/`splitActions`), `promptVignette` (incl. every Prompt maps to a known picture), `eraFor`, and state normalization: `normalizeState`/`normMem`/`defaultState`). |
+| `tests/logic.test.js` | Unit tests for `logic.js` (escaping, tiers, prompt text, markdown, dice, `resolveTraitAction`, `rollMeaning`, `pickSuggestions`, `fillTemplate`, `traitForms`, `candleStates`, `trackMarks`, `monogram`, `promptActions`, the turn stages (`nextStage`/`prevStage`/`normTurn`/`splitActions`), `promptVignette` (incl. every Prompt maps to a known picture), `eraFor`, state normalization `normalizeState`/`normMem`/`defaultState`, and the second game: change parsing, effects, travel, tiers, the bottom-of-Arc rule, the Coffin, the Worm, and a check that all 95 Prompts parse). |
 | `package.json` / `package-lock.json` | Scripts: `test`, `serve`, `lint`. ESLint as the sole devDependency; the lockfile pins it for reproducible CI. |
 | `eslint.config.js` | Flat ESLint config with browser + test globals. |
 | `.gitignore` | Ignores `node_modules/`, editor cruft, and `_qa_*.html` scratch files. |
@@ -137,6 +145,14 @@ rolling backup of the last 10 good saves used to recover a corrupt `tyov_save`.
   opening the wizard.
 - Backup/restore export and import the same JSON. **Import is validated**
   (`importSaveData` → migrate/normalize in a `try/catch`) before replacing the save.
+
+- **Which game a slot holds**: a save whose JSON has `game: 'syma'` is a
+  So You’ve Met… chronicle. `loadGame` hands it to `symaBoot`; an empty slot
+  opens the **game chooser** (`#gamePick` → `pickGame('tyov'|'syma')`), also
+  reached after the first-run welcome. `persist()` defers to `symaSaveSoon`
+  while `activeGame === 'syma'`. Display/sound preferences are shared through
+  `collectSettings()` / `applySettingsObj(st)` (both games store them).
+  The slot index records `game: 'syma'` so the chooser can badge it.
 
 ### Save migration (v1 → v2)
 The old format stored the `innerHTML` of each list under `htmlData`. `migrateV1`
@@ -554,11 +570,85 @@ under that subpath. Every asset the SW precaches must stay same-origin/relative.
 ### Bumping the service worker cache
 If you change any cached asset (`index.html`, `styles.css`, `logic.js`,
 `app.js`, `data.js`, `manifest.json`, `assets/*.wav`, `assets/icon-*.png`), bump
-`CACHE_NAME` in `sw.js` (currently `-v45`). Bumping it is also what makes the
+`CACHE_NAME` in `sw.js` (currently `-v46`). Bumping it is also what makes the
 deployed `sw.js` byte-different, which is what triggers the tap-to-update toast
 for existing installs. The SW also network-first-loads navigations, so updates
 generally land on next load even without a bump — but bump for certainty, and
 keep the `ASSETS` precache list in sync when you add/remove files.
+
+## The second game: So You’ve Met a Thousand Year Old Vampire
+
+You play a **mortal** whose life the Vampire interrupts. Code: `syma.js`
+(UI/state), `logic.js` `TYOV.syma*` (pure rules, tested), `data-syma.js`
+(text). `body.game-syma` shows the `.syma-only` blocks and hides the TYOV ones
+(`.tyov-only`, and every non-`.syma-only` child of the three panels); the
+Vampire tab is relabelled **You**. Cross-file globals are declared in the
+`/* global */` headers of `app.js` and `syma.js`.
+
+- **State** (`syma`, saved under the slot key): `game:'syma'`, `currentName`,
+  `setting`, `arcs` (`[{ id, exps: [{ id, type, text, struck, night }] }]`),
+  `skulls`, `rels` (`[{ id, name, pronouns, desc, kind: mundane|unusual|
+  supernatural, skulls, gone }]`), `coffin` (the hidden dice — a d10, plus a
+  d6 after 83b; a d6 in Victim Speedrun), `coffinD6`, `survived`, `prompt`,
+  `visits`, `start` (5, or 1 for “an especially bloody game”), `turn`
+  (`{ stage: roll|read|do|write, tier, option, done[], change, type, arc,
+  free, strike, destroy, roll }`), `nights` (`[{ prompt, tier, option, text,
+  type, arc }]`), `lasting` (rules a Prompt set “for the rest of the game”),
+  `proxy` (1b), `rtn`/`rtnDone`/`rtnRolling`, `ended`, `became`, `opts`
+  (`speedrun`, `becomeAfter`, `worm`), `victims`, `alts` (Prompt → Appendix I
+  number), `nextRoll` (83b), `settings`, `activeTab`. `symaNormalize` repairs
+  a loaded save. Own undo stack (`symaPushUndo`/`symaUndo`, the menu's Undo).
+- **Setup** (`#symaSetup`, `symaStartSetup`/`symaSetupGo`/`symaSetupNext`/
+  `symaFinishSetup`): four Life Experiences, one per Arc (who you are + the
+  life you'd have had; a Relationship; hopes and labours + another
+  Relationship; what you were doing right before), then **meet the Vampire**
+  by Changing one of those Lives into a Secret or Trust (the book's four
+  questions rotate in `#symaMeetQ`), then ≥3 Relationships (2 Skulls each),
+  then a review card with the optional rules: bloody start, Worm, becoming a
+  vampire after N survived checks, Victim Speedrun. You start with 2 Skulls
+  and a hidden d10 in the Coffin. Required fields carry `data-req`.
+- **Night** (`#symaNight`, `symaRenderNight`): *Roll* (`symaRollNow`: d10−d6
+  via `TYOV.rollDice` → `symaNextPrompt`; `nextRoll` handles 83b) → *Read*
+  (`symaRenderRead`: vignette, seal, the entry and its two option cards;
+  “Choose another Prompt” = `symaSwapPrompt`, an Appendix I alternative of the
+  same tier) → *Do* (`symaDoSteps` turns `symaEffects` of the entry **and** the
+  chosen option — `symaEffectText` — into tappable step cards; ending
+  Prompts get End / Return to Normal / Go back to Prompt N) → *Write*
+  (`symaRenderWrite`: the Change rule, target-type chips coloured by type,
+  the Arcs with only **eligible bottoms** enabled, “write freely (+2
+  Skulls)” — the book's penalty — and “choose the other option”;
+  `symaKeepWrite` appends, starts a new Arc, or strikes-and-replaces for
+  70a). Entries that say “write no response” end at Do.
+- **The Coffin** (`symaOpenCoffin` → `symaRevealCoffin`): choose whose story
+  (you, or any Relationship), reveal, compare total to Skulls, reroll hidden.
+  A failed check on a Relationship removes them; on you it ends the story
+  after you write (or starts a new victim in Speedrun, `symaNewVictim`). If an
+  Arc ends in a Trust you may **destroy the Vampire instead** (`symaDestroyInstead`:
+  Change that Trust, then Return to Normal). Survived checks count toward
+  “become a vampire” (`symaCheckBecome`).
+- **Tell a Story** (`symaTellStory`): three cards, each a random Prompt
+  vignette + a Meaning-table word, tap to redraw — the stand-in for the book's
+  collage pages (not reproducible).
+- **Return to Normal** (`symaStartRtn`, stage `rtn`): write a Life under any
+  Arc's bottom, then end — or keep rolling, where every Change becomes
+  any → Life (`rtnRolling`).
+- **You** (`symaRenderYou`): seal, Skulls, the Coffin line, tiles for
+  Relationships (`symaEditRel`, ± Skulls, remove from play), Arcs (opens the
+  Chronicle), Lasting rules, and the Worm track.
+- **Chronicle** (`symaRenderChronicle`): *Arcs* as side-scrolling columns
+  (bottom Experience gold-ringed; tap to edit or strike through) and
+  *Nights* as the vignette timeline; `symaExportMarkdown`.
+- **Keeper's tools** (`.syma-keeper`): go to Prompt, set Skulls, Check the
+  Coffin, Tell a Story, Return to Normal, end the story, add/remove the Worm,
+  Speedrun, become-a-vampire threshold. **How to play** / the glossary open
+  `symaHelp` (an own-words summary).
+- **Interpretations** (the book is ambiguous; change here if the author
+  clarifies): 83b's d10 + d6 are **summed** for a Coffin check; Victim
+  Speedrun uses a d6 Death Die and offers a Coffin step every night; the
+  Worm is a generated generic one (24 cells: 2 brackets, 3 time jumps, 3
+  arrows, a clitellum) whose last cell ends the game. Not implemented: 28c's
+  “play five rounds of Thousand Year Old Vampire” (the app offers the book's
+  fallback, a random third-tier Prompt), multiplayer frameworks 1–2.
 
 ## Roadmap — rules-fidelity gaps
 
@@ -594,6 +684,15 @@ until it lands.)*
   `checkGameOver()` disabling the roll across that range is **faithful**.
 
 ### Done
+
+**Second game: So You’ve Met a Thousand Year Old Vampire** — a game chooser
+for new chronicles; card-deck setup (four Lives, meeting the Vampire,
+Relationships, optional rules); the Night as Roll · Read · Do · Write with
+option cards, effect steps and the bottom-of-Arc Change rule; Skulls, the
+hidden Coffin, proxy checks, destroying the Vampire; Tell a Story oracle;
+Return to Normal; Appendix I alternatives; Worm; becoming a vampire; Victim
+Speedrun; You sheet, Arcs/Nights Chronicle, Markdown export. All 95 Prompts
+and 341 alternatives parsed and tested.
 
 **Portrait, card-deck setup, timeline** — the Vampire tab became one
 screen (seal, candles, six icon tiles) with a room per group and the people

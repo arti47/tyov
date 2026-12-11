@@ -1,3 +1,4 @@
+/* global activeGame:writable, syma:writable, symaRoom, symaRenderAll, symaOpenRoom, symaCurrentEntry, symaSaveSoon, chooseGame, symaBoot, symaUndo, symaHelp */
 // app.js
 // The engine for the Thousand Year Old Vampire Companion.
 //
@@ -210,7 +211,10 @@ function showTab(name) {
     // Same-tab calls (load, undo, re-render) leave the scroll alone.
     if (switching) setPageScroll(tabScroll[name] || 0);
     if (toDiary) openRoom('diary');
-    if (name === 'character') renderPortrait();
+    if (activeGame === 'syma') {
+        if (syma) syma.activeTab = name;
+        symaRenderAll();
+    } else if (name === 'character') renderPortrait();
     persist();
 }
 
@@ -223,6 +227,7 @@ document.addEventListener('keydown', function (e) {
 
 // Bottom-nav tap: tapping Vampire while already there goes back to the portrait.
 function navTo(name) {
+    if (activeGame === 'syma' && name === 'character' && state.activeTab === 'character' && symaRoom) { symaOpenRoom(null); return; }
     if (name === 'character' && state.activeTab === 'character' && vRoom) { openRoom(null); return; }
     showTab(name);
 }
@@ -232,6 +237,17 @@ function navTo(name) {
 function updatePromptBanner() {
     var b = el('promptBanner');
     if (!b) return;
+    if (activeGame === 'syma') {
+        var sp = syma && !syma.ended && syma.prompt > 0 && syma.turn && syma.turn.tier && state.activeTab !== 'play';
+        if (sp) {
+            setText('promptBannerLabel', 'Prompt ' + syma.prompt + syma.turn.tier);
+            var e = symaCurrentEntry();
+            var tx = e ? e.text : '';
+            setText('promptBannerText', tx.length > 100 ? tx.slice(0, 100) + '…' : tx);
+        }
+        b.hidden = !sp;
+        return;
+    }
     var show = state.currentPrompt >= 1 && state.activeTab !== 'play';
     if (show) {
         var visits = state.promptVisits[state.currentPrompt] || 1;
@@ -520,13 +536,9 @@ function showWizard() {
 // SAVE, LOAD, MIGRATION & UNDO
 // ==========================================
 
-function persist() {
-    if (!isGameLoaded) return;
-    // Pull the few free-form fields that live directly in the DOM.
-    state.currentName = val('currentName');
-    state.boxedExp = val('boxedExpText');
-    state.currentJournal = val('promptJournal');
-    state.settings = {
+// The display/sound preferences, shared by both games' saves.
+function collectSettings() {
+    return {
         isLightMode: document.body.classList.contains('light-mode'),
         fontSize: getComputedStyle(document.body).getPropertyValue('--base-font-size'),
         hideGraveyard: checked('hideGraveyardToggle'),
@@ -537,6 +549,17 @@ function persist() {
         // reverseTime is a one-shot (clears after each roll), so it is not persisted.
         multiplayer: checked('optMultiplayer')
     };
+}
+
+function persist() {
+    // A "So You've Met…" chronicle saves itself (syma.js).
+    if (typeof activeGame !== 'undefined' && activeGame === 'syma') { if (typeof symaSaveSoon === 'function') symaSaveSoon(); return; }
+    if (!isGameLoaded) return;
+    // Pull the few free-form fields that live directly in the DOM.
+    state.currentName = val('currentName');
+    state.boxedExp = val('boxedExpText');
+    state.currentJournal = val('promptJournal');
+    state.settings = collectSettings();
     try {
         var json = JSON.stringify(state);
         localStorage.setItem(SAVE_KEY, json);
@@ -685,7 +708,7 @@ function loadGame() {
     if (!saved) {
         // First ever run: explain the game before demanding a vampire.
         if (showWelcomeIfFirstRun()) return;
-        showWizard();
+        chooseGame();
         return;
     }
 
@@ -716,6 +739,8 @@ function loadGame() {
         }
     }
 
+    // A "So You've Met a Thousand Year Old Vampire" chronicle (syma.js).
+    if (data && data.game === 'syma') { symaBoot(data); return; }
     state = isLegacy(data) ? migrateV1(data) : normalizeState(data);
     applyState();
     isGameLoaded = true;
@@ -747,6 +772,7 @@ function renderSlots() {
         var when = sl.updated ? new Date(sl.updated).toLocaleDateString() : '—';
         return '<li class="slot-row' + (active ? ' slot-active' : '') + '">' +
             '<span class="slot-name">' + escapeHtml(sl.name || 'Unnamed') +
+                (sl.game === 'syma' ? ' <span class="slot-badge">met a vampire</span>' : '') +
                 (active ? ' <span class="slot-badge">current</span>' : '') + '</span>' +
             '<span class="slot-when">' + escapeHtml(when) + '</span>' +
             (active
@@ -848,6 +874,7 @@ function pushUndo() {
 var saveStateForUndo = pushUndo;
 
 function undoLastRoll() {
+    if (activeGame === 'syma') { symaUndo(); return; }
     if (!undoStack.length) return;
     var snap = JSON.parse(undoStack.pop());
     state = normalizeState(snap.state);
@@ -2276,14 +2303,8 @@ function renderAll() {
     updateDiaryCount();
 }
 
-function applyState() {
-    setVal('currentName', state.currentName);
-    syncNameDisplay();
-    setVal('boxedExpText', state.boxedExp);
-    setVal('promptJournal', state.currentJournal);
-    autoGrowAll(); // fit the free-form boxes to whatever was just loaded in
-
-    var st = state.settings || {};
+// Apply saved display/sound preferences (both games).
+function applySettingsObj(st) {
     if (st.isLightMode) {
         document.body.classList.add('light-mode');
         setText('btnTheme', 'Toggle Dark Mode');
@@ -2301,6 +2322,16 @@ function applyState() {
     syncAmbient();
     setChecked('optReverseTime', false); // one-shot, never restored
     setChecked('optMultiplayer', !!st.multiplayer);
+}
+
+function applyState() {
+    setVal('currentName', state.currentName);
+    syncNameDisplay();
+    setVal('boxedExpText', state.boxedExp);
+    setVal('promptJournal', state.currentJournal);
+    autoGrowAll(); // fit the free-form boxes to whatever was just loaded in
+
+    applySettingsObj(state.settings || {});
 
     renderAll();
     applyDisplay();
@@ -2477,11 +2508,12 @@ function showWelcomeIfFirstRun() {
 function dismissWelcome() {
     try { localStorage.setItem(WELCOME_SEEN_KEY, '1'); } catch (e) { /* ignore */ }
     closeOverlay('welcomeOverlay');
-    // First run goes straight on to vampire creation.
-    if (!isGameLoaded || !state.currentName) showWizard();
+    // First run goes on to choosing a game, then creation.
+    if (!isGameLoaded || (activeGame !== 'syma' && !state.currentName)) chooseGame();
 }
 
 function openWelcome() {
+    if (activeGame === 'syma') { symaHelp(); return; }
     openOverlay('welcomeOverlay');
     var t = el('welcomeTrack');
     if (t) t.scrollLeft = 0;
@@ -2490,6 +2522,7 @@ function openWelcome() {
 }
 
 function openGlossary() {
+    if (activeGame === 'syma') { symaHelp(); return; }
     closeOverlay('welcomeOverlay');
     openOverlay('glossaryOverlay');
 }

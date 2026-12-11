@@ -528,6 +528,185 @@
         return stage; // roll/reveal have nothing before them within a night
     }
 
+
+    // =====================================================================
+    // So You've Met a Thousand Year Old Vampire ("SYMA") — the second game.
+    // Pure rules helpers: reading a Prompt option's instructions, the
+    // Change rule (only an Arc's bottom Experience can be Changed), Prompt
+    // travel over the 95-Prompt book, the Coffin, and the optional Worm.
+    // Everything is *guided*: these helpers describe what the text asks;
+    // the app shows it and the player decides.
+    // =====================================================================
+    var SYMA_TYPES = ['life', 'trust', 'secret', 'strength', 'betrayal'];
+    var SYMA_PROMPTS = 95;
+    var NUM_WORDS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7,
+        eight: 8, nine: 9, ten: 10, twenty: 20, thirty: 30, forty: 40, fifty: 50 };
+
+    function numWord(w) {
+        if (w == null) return 0;
+        var k = String(w).toLowerCase();
+        if (/^\d+$/.test(k)) return parseInt(k, 10);
+        return NUM_WORDS[k] || 0;
+    }
+
+    // Experience types named in a phrase, in order, without repeats.
+    function symaTypesIn(s) {
+        var out = [];
+        String(s || '').replace(/\b(lifes?|trusts?|secrets?|strengths?|betrayals?)\b/gi, function (m) {
+            var t = m.toLowerCase().replace(/s$/, '');
+            if (t === 'lif') t = 'life';
+            if (out.indexOf(t) === -1) out.push(t);
+            return m;
+        });
+        return out;
+    }
+
+    function sentences(text) {
+        return String(text || '').replace(/\s+/g, ' ').split(/(?<=[.!?])\s+/);
+    }
+
+    // "Change a Life or Trust into a Betrayal or a Secret" → { from: [...], to: [...] }.
+    // "any Experience"/"anything" on the left means any type ('any').
+    // Also reads "Begin a New Arc with a Trust or a Secret" → { newArc: true, to }.
+    function symaParseChanges(text) {
+        var out = [];
+        sentences(text).forEach(function (sen) {
+            var m = sen.match(/\b(?:change|turn)\s+((?:a|an|any|anything|and)\b.*)$/i);
+            if (m && !/\bstrike through\b/i.test(sen) && (symaTypesIn(m[1]).length || /\bany(thing)?\b/i.test(m[1]))) {
+                var body = m[1];
+                var parts = body.split(/\s+(?:into|to)\s+/);
+                var fromPart, toPart;
+                if (parts.length > 1) { fromPart = parts[0]; toPart = parts.slice(1).join(' to '); }
+                else {
+                    var all = symaTypesIn(body);
+                    if (all.length < 2) return;
+                    out.push({ from: all.slice(0, -1), to: [all[all.length - 1]] });
+                    return;
+                }
+                var from = /\bany(thing)?\b|\band experience\b|^\s*an? experience\b/i.test(fromPart) && !symaTypesIn(fromPart).length
+                    ? 'any' : symaTypesIn(fromPart);
+                var to = /\bany (?:other )?(?:sort|type|kind|experience)\b/i.test(toPart) || /\banything\b/i.test(toPart) ? 'any' : symaTypesIn(toPart);
+                if ((from === 'any' || from.length) && (to === 'any' || to.length)) out.push({ from: from, to: to });
+                return;
+            }
+            var a = sen.match(/\b(?:Begin|Create|Start)\s+(?:a\s+new|a|an|another)\s+(?:New\s+)?Arc\b(.*)$/i);
+            if (a) {
+                var types = symaTypesIn(a[1]);
+                out.push({ newArc: true, from: null, to: types.length ? types : 'any' });
+            }
+        });
+        return out;
+    }
+
+    // Everything else an option asks for, as flags and numbers the app can
+    // turn into tappable steps. Nothing here changes state.
+    function symaEffects(text) {
+        var t = String(text || '').replace(/\s+/g, ' ');
+        var e = { skulls: 0, removeSkulls: 0, coffin: /\bCheck the Coffin\b/i.test(t),
+            story: /\bTells? (?:a|A|the) Story\b|\bTell a Story\b/.test(t), relSkulls: [], createRel: null,
+            ending: /\bEnd the game\b|\bthe game is over\b|\byou may end the game\b|\bend the game\b/i.test(t),
+            rtn: null, lasting: /\bfor the rest of the game\b|\btil the end of the game\b|\bfrom now (?:on|until)\b|\bevery time\b/i.test(t),
+            setSkullsD10: /\bset your Skull count\b/i.test(t), addD6: /\bplace it in the Coffin alongside\b/i.test(t),
+            rollFrom: 0, goBack3d10: /\broll the ten-sided die three times\b/i.test(t), goTo: 0, proxy: /\bin lieu of Checking the Coffin for yourself\b/i.test(t) };
+        t.replace(/\btake (a|an|one|two|three|four|five|\d+) skulls?\b/gi, function (m, n) { e.skulls += numWord(n); return m; });
+        t.replace(/\bremove (a|one|two|three|\d+) skulls?\b/gi, function (m, n) { e.removeSkulls += numWord(n); return m; });
+        t.replace(/\b(add|give)\s+(?:(that|the|this|each|every|all|a)\s+(?:relationships?\s+)?)?(a|an|one|two|three|four|five|\d+)\s+skulls?(?:\s+to\s+(each|every|all|that|the|this|a)\b)?/gi,
+            function (m, verb, who1, n, who2) {
+                var who = (who2 || who1 || '').toLowerCase();
+                e.relSkulls.push({ n: numWord(n), each: /each|every|all/.test(who) });
+                return m;
+            });
+        t.replace(/\bsubtract (a|one|two|three|\d+) skulls? from\b/gi, function (m, n) { e.relSkulls.push({ n: -numWord(n), each: false }); return m; });
+        var cr = t.match(/\bCreate (?:a|an|another|any sort of|any|a new)?\s*(?:new\s+)?(?:(Mundane|Unusual|Supernatural)(?:\s+or\s+(Mundane|Unusual|Supernatural))?\s+)?Relationships?\b/i);
+        if (cr) e.createRel = cr[1] ? [cr[1].toLowerCase()].concat(cr[2] ? [cr[2].toLowerCase()] : []) : ['any'];
+        var rt = t.match(/\breturn to Prompt (\w+)/i) || t.match(/\bgo back to Prompt (\w+)/i);
+        if (rt) e.goTo = numWord(rt[1]);
+        if (/\bReturn to Normal\b/.test(t)) e.rtn = e.goTo || true;
+        // "Strike through any earlier Strength and replace it with a Trust…" (70a)
+        var sr = t.match(/\bStrike through any earlier (\w+) and replace it with\b(.*?)(?:\.|$)/i);
+        e.strikeReplace = sr ? { from: symaTypesIn(sr[1]), to: symaTypesIn(sr[2]) } : null;
+        e.noWrite = /\bDo not write a new Experience\b|\bWrite no response\b/i.test(t);
+        var rf = t.match(/\bbegin counting from Prompt (\w+)/i);
+        if (rf) e.rollFrom = numWord(rf[1]);
+        return e;
+    }
+
+    // Entries per Prompt: 1–85 have a/b/c, 86–93 two, 94–95 one.
+    function symaEntriesFor(n) { return n <= 85 ? 3 : n <= 93 ? 2 : 1; }
+
+    // Where a roll lands. `move` is d10−d6 (or whatever the player rolled);
+    // before the first Prompt the count starts at `start` (5, or 1 for an
+    // especially bloody game). A used-up Prompt passes you on to the next.
+    function symaNextPrompt(current, move, visits, start) {
+        var base = current > 0 ? current : (start || 5);
+        var n = Math.max(1, Math.min(SYMA_PROMPTS, base + move));
+        visits = visits || {};
+        while (n < SYMA_PROMPTS && (visits[n] || 0) >= symaEntriesFor(n)) n++;
+        return n;
+    }
+
+    // The entry letter for a landing: first visit 'a', then 'b', then 'c'.
+    function symaTier(visitsBefore) { return ['a', 'b', 'c'][Math.max(0, Math.min(2, visitsBefore || 0))]; }
+
+    // Arcs whose bottom Experience can be Changed by `from` ('any' or types).
+    function symaEligibleArcs(arcs, from) {
+        return (arcs || []).filter(function (a) {
+            var last = a.exps && a.exps[a.exps.length - 1];
+            if (!last) return false;
+            return from === 'any' || (from || []).indexOf(last.type) !== -1;
+        }).map(function (a) { return a.id; });
+    }
+
+    // Check the Coffin: the hidden dice (normally one d10, plus a d6 after
+    // Prompt 83b) against the Skulls. Lower than the Skulls ends that story.
+    function symaCoffin(dice, skulls) {
+        var total = (dice || []).reduce(function (a, b) { return a + (Number(b) || 0); }, 0);
+        return { total: total, fail: total < (Number(skulls) || 0) };
+    }
+
+    // A generic Worm (Appendix VI): `len` cells, two bracketed scenes, three
+    // time jumps, three arrows back to earlier cells, and a clitellum.
+    var WORM_SCENES = ['One long night', 'A single conversation', 'The same place', 'A journey', 'A gathering', 'One storm'];
+    var WORM_TIMES = ['Seconds later', 'The next day', 'A season turns', 'Months pass', 'Years pass'];
+    function symaWorm(len, rng) {
+        rng = rng || Math.random;
+        len = Math.max(20, Math.min(40, len || 24));
+        function pick(a) { return a[Math.floor(rng() * a.length)]; }
+        function int(lo, hi) { return lo + Math.floor(rng() * (hi - lo + 1)); }
+        var cs = int(4, 8);
+        var w = { len: len, brackets: [], times: [], arrows: [], clitellum: { start: cs, end: cs + 2 } };
+        var b1 = int(cs + 4, Math.floor(len / 2)), b2 = int(Math.floor(len / 2) + 2, len - 5);
+        w.brackets.push({ start: b1, end: b1 + int(1, 3), note: pick(WORM_SCENES) });
+        w.brackets.push({ start: b2, end: b2 + int(1, 3), note: pick(WORM_SCENES) });
+        var used = {};
+        while (w.times.length < 3) {
+            var at = int(2, len - 2);
+            if (used[at]) continue;
+            used[at] = 1;
+            w.times.push({ at: at, note: pick(WORM_TIMES) });
+        }
+        while (w.arrows.length < 3) {
+            var from = int(6, len - 1), to = int(1, from - 3);
+            if (w.arrows.some(function (a) { return a.from === from; })) continue;
+            w.arrows.push({ from: from, to: to });
+        }
+        w.times.sort(function (a, b) { return a.at - b.at; });
+        w.arrows.sort(function (a, b) { return a.from - b.from; });
+        return w;
+    }
+
+    // What the Worm says about cell `i` (1-based).
+    function symaWormCell(w, i) {
+        if (!w) return null;
+        var notes = [];
+        if (i >= w.clitellum.start && i <= w.clitellum.end) notes.push({ kind: 'clitellum', text: 'The clitellum: something changes for good.' });
+        w.brackets.forEach(function (b) { if (i >= b.start && i <= b.end) notes.push({ kind: 'bracket', text: b.note }); });
+        w.times.forEach(function (t) { if (t.at === i) notes.push({ kind: 'time', text: t.note }); });
+        w.arrows.forEach(function (a) { if (a.from === i) notes.push({ kind: 'arrow', to: a.to, text: 'Something from night ' + a.to + ' returns.' }); });
+        if (i === w.len) notes.push({ kind: 'end', text: 'The end of the Worm: the story ends here.' });
+        return notes;
+    }
+
     var api = {
         escapeHtml: escapeHtml,
         getTier: getTier,
@@ -555,7 +734,19 @@
         defaultState: defaultState,
         normMem: normMem,
         normalizeState: normalizeState,
-        SAVE_VERSION: SAVE_VERSION
+        SAVE_VERSION: SAVE_VERSION,
+        SYMA_TYPES: SYMA_TYPES,
+        SYMA_PROMPTS: SYMA_PROMPTS,
+        symaTypesIn: symaTypesIn,
+        symaParseChanges: symaParseChanges,
+        symaEffects: symaEffects,
+        symaEntriesFor: symaEntriesFor,
+        symaNextPrompt: symaNextPrompt,
+        symaTier: symaTier,
+        symaEligibleArcs: symaEligibleArcs,
+        symaCoffin: symaCoffin,
+        symaWorm: symaWorm,
+        symaWormCell: symaWormCell
     };
 
     if (typeof module !== 'undefined' && module.exports) {

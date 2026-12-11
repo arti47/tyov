@@ -313,6 +313,89 @@
         </div>
     </div>
 
+    <!-- New chronicle: which game? -->
+    <div id="gamePick" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="gamePickTitle">
+        <div class="modal-content game-pick">
+            <h2 id="gamePickTitle">Which story?</h2>
+            <button type="button" class="game-card" onclick="pickGame('tyov')">
+                <svg class="game-art" viewBox="0 0 160 56" aria-hidden="true"><use href="#art-v-bat"/></svg>
+                <span class="game-name">Thousand Year Old Vampire</span>
+                <span class="game-line">You are the vampire. Centuries of memory, and what you lose.</span>
+            </button>
+            <button type="button" class="game-card" onclick="pickGame('syma')">
+                <svg class="game-art" viewBox="0 0 160 56" aria-hidden="true"><use href="#art-v-person"/></svg>
+                <span class="game-name">So You’ve Met a Thousand Year Old Vampire</span>
+                <span class="game-line">You are a mortal. Someone strange has come into your life.</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- "So You've Met…" — Begin Play as a deck of cards (syma.js). -->
+    <div id="symaSetup" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Your Character">
+        <div class="modal-content wiz-shell">
+            <ol class="wiz-chapters syma-dots" id="symaChapters" aria-hidden="true"></ol>
+            <div class="wiz-count" id="symaCount"></div>
+            <div id="symaCards">
+                <div class="wiz-card" data-step="life1">
+                    <h2>Who are you?</h2>
+                    <p class="wiz-q">Your name, where and when you live, who your people are. End with what the rest of your life would have been, had the Vampire never come.</p>
+                    <input type="text" id="symaName" placeholder="Your name" data-req="Give your Character a name.">
+                    <input type="text" id="symaSetting" placeholder="Setting, e.g. Lisbon, 1755">
+                    <textarea id="symaLife1" class="autogrow" rows="4" oninput="autoGrow(this)" data-req="Write a few sentences about who you are." placeholder="Life: I am… If I had not met the Vampire, I would have…"></textarea>
+                </div>
+                <div class="wiz-card" data-step="life2" hidden>
+                    <h2>Someone in your life</h2>
+                    <p class="wiz-q">Introduce a person you are connected to, and how you know them.</p>
+                    <textarea id="symaLife2" class="autogrow" rows="4" oninput="autoGrow(this)" data-req="Write a sentence or two about them." placeholder="Life: …"></textarea>
+                </div>
+                <div class="wiz-card" data-step="life3" hidden>
+                    <h2>Your hopes and labours</h2>
+                    <p class="wiz-q">Something that happened, a step toward a dream, a failure. Bring in another person.</p>
+                    <textarea id="symaLife3" class="autogrow" rows="4" oninput="autoGrow(this)" data-req="Write a sentence or two." placeholder="Life: …"></textarea>
+                </div>
+                <div class="wiz-card" data-step="life4" hidden>
+                    <h2>Right before</h2>
+                    <p class="wiz-q">What were you doing just before you met the Vampire?</p>
+                    <textarea id="symaLife4" class="autogrow" rows="4" oninput="autoGrow(this)" data-req="Write a sentence or two." placeholder="Life: …"></textarea>
+                </div>
+                <div class="wiz-card" data-step="meet" hidden>
+                    <h2>You meet the Vampire</h2>
+                    <p class="wiz-q">Choose a Life to grow from, then write the meeting as a <b>Secret</b> (you learn something it would rather hide) or a <b>Trust</b> (it puts its trust in you). Don’t decide what it is.</p>
+                    <div id="symaMeetArcs" class="meet-arcs"></div>
+                    <div class="meet-type">
+                        <label><input type="radio" name="symaMeetType" value="secret" checked> Secret</label>
+                        <label><input type="radio" name="symaMeetType" value="trust"> Trust</label>
+                    </div>
+                    <p class="meet-q"><span id="symaMeetQ"></span> <button type="button" class="link-btn" onclick="symaMeetQuestion()">Another question</button></p>
+                    <textarea id="symaMeetText" class="autogrow" rows="4" oninput="autoGrow(this)" placeholder="Secret / Trust: …"></textarea>
+                </div>
+                <div class="wiz-card" data-step="rels" hidden>
+                    <h2>Your people</h2>
+                    <p class="wiz-q">At least three Relationships: a name, pronouns, a few words. Each starts with two Skulls.</p>
+                    <div id="symaRelRows"></div>
+                    <button type="button" class="link-btn" onclick="symaAddRelRow()">+ Another person</button>
+                </div>
+                <div class="wiz-card wiz-review" data-step="review" hidden>
+                    <h2>Ready</h2>
+                    <p class="wiz-q">You have two Skulls. A hidden ten-sided die goes into the Coffin.</p>
+                    <div id="symaReview"></div>
+                    <details class="syma-options">
+                        <summary>Optional rules</summary>
+                        <label><input type="checkbox" id="symaBloody"> An especially bloody game (count the first roll from Prompt 1)</label>
+                        <label><input type="checkbox" id="symaWormOn"> Play with a Worm (a story track of 24 cells)</label>
+                        <label><input type="checkbox" id="symaBecome"> Become a vampire after surviving <input type="number" id="symaBecomeN" min="1" max="9" value="3"> Coffin checks</label>
+                        <label><input type="checkbox" id="symaSpeedrun"> Victim Speedrun (a six-sided Death Die; Check the Coffin every night)</label>
+                    </details>
+                </div>
+            </div>
+            <div class="wizard-error" id="symaErr" role="alert"></div>
+            <div class="wiz-nav">
+                <button type="button" class="btn-strike" id="symaBack" onclick="symaSetupBack()">Back</button>
+                <button type="button" id="symaNext" onclick="symaSetupNext()">Next</button>
+            </div>
+        </div>
+    </div>
+
     <div id="appModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="appModalTitle">
         <div class="modal-content modal-sm">
             <h2 id="appModalTitle"></h2>
@@ -333,7 +416,7 @@
         </button>
         <div class="name-row" id="nameEditRow" hidden>
             <input type="text" id="currentName" placeholder="Enter your current alias/name..." oninput="syncNameDisplay()" onkeydown="nameKeydown(event)">
-            <button onclick="changeName()">Adopt New Name</button>
+            <button class="tyov-only" onclick="changeName()">Adopt New Name</button>
         </div>
         <div class="header-actions">
             <button id="btnMenu" class="icon-btn" onclick="toggleMainMenu()" aria-label="Menu" aria-haspopup="menu" aria-expanded="false" title="Menu"><svg class="ico" aria-hidden="true"><use href="#i-dots"/></svg></button>
@@ -350,10 +433,10 @@
         </div>
     </header>
 
-    <div id="gameWarning" role="alert" aria-live="assertive"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg> No Skill can be checked and no Resource is left. If a Prompt asks for either now, the game is over.</div>
-    <div id="triggerAlert" role="alert" aria-live="assertive"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg> <span id="triggerAlertText"></span></div>
-    <div id="ageNudge" class="nudge-bar"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"/></svg> A generation may have passed. <button class="btn-small" onclick="killAllMortals()">Pass a Century</button> <button class="btn-small btn-strike" onclick="dismissAgeNudge()">Dismiss</button></div>
-    <div id="backupNudge" class="nudge-bar"><svg class="ico" aria-hidden="true"><use href="#i-save"/></svg> Time for a backup? <button class="btn-small" onclick="exportSaveData()">Back up</button> <button class="btn-small btn-strike" onclick="dismissBackupNudge()">Dismiss</button></div>
+    <div id="gameWarning" class="tyov-only" role="alert" aria-live="assertive"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg> No Skill can be checked and no Resource is left. If a Prompt asks for either now, the game is over.</div>
+    <div id="triggerAlert" class="tyov-only" role="alert" aria-live="assertive"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg> <span id="triggerAlertText"></span></div>
+    <div id="ageNudge" class="nudge-bar tyov-only"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"/></svg> A generation may have passed. <button class="btn-small" onclick="killAllMortals()">Pass a Century</button> <button class="btn-small btn-strike" onclick="dismissAgeNudge()">Dismiss</button></div>
+    <div id="backupNudge" class="nudge-bar tyov-only"><svg class="ico" aria-hidden="true"><use href="#i-save"/></svg> Time for a backup? <button class="btn-small" onclick="exportSaveData()">Back up</button> <button class="btn-small btn-strike" onclick="dismissBackupNudge()">Dismiss</button></div>
 
     <button id="promptBanner" class="prompt-banner" hidden onclick="showTab('play')" aria-label="Back to tonight’s Prompt">
         <span id="promptBannerLabel" class="pb-label"></span>
@@ -368,7 +451,83 @@
 
     <!-- ================= NIGHT: one beat on screen at a time ================= -->
     <section id="panel-play" class="tab-panel" role="tabpanel" aria-labelledby="tab-play">
-    <div class="night" id="night" data-stage="roll">
+    <!-- ================= NIGHT for "So You've Met…" (syma.js) ================= -->
+    <div class="night syma-night syma-only" id="symaNight" data-stage="roll">
+        <div class="night-sky" aria-hidden="true"><div class="sky-stars"></div><div class="sky-glow"></div><div class="sky-line"></div></div>
+        <ol class="beats" aria-label="Tonight">
+            <li data-beat="roll"><span>Roll</span></li>
+            <li data-beat="read"><span>Read</span></li>
+            <li data-beat="do"><span>Do</span></li>
+            <li data-beat="write"><span>Write</span></li>
+        </ol>
+        <div class="syma-status"><span id="symaSkullsTop"></span><span class="sr-only" id="symaSkullCount"></span></div>
+        <ul class="lasting-rules" id="symaLasting" hidden></ul>
+
+        <div class="stage" data-stage="roll">
+            <svg class="syma-coffin-art" viewBox="0 0 160 56" aria-hidden="true"><use href="#art-v-moon"/></svg>
+            <div id="symaDice" class="dice-anim" aria-hidden="true"></div>
+            <button id="symaRoll" class="roll-pill" onclick="symaRollNow()">Roll</button>
+            <p class="coach-line" id="symaRollNote"></p>
+            <p class="worm-line" id="symaWormNote" hidden></p>
+        </div>
+
+        <div class="stage" data-stage="read">
+            <article class="prompt-card">
+                <svg class="prompt-vignette" id="symaVignette" aria-hidden="true"><use href="#art-v-moon"/></svg>
+                <header class="prompt-card-head"><span class="prompt-seal" id="symaSeal" aria-hidden="true"></span></header>
+                <p class="roll-line" id="symaRollLine"></p>
+                <div id="symaPromptText" class="prompt-text"></div>
+                <p class="alt-badge" id="symaAltBadge"></p>
+            </article>
+            <div class="worm-read" id="symaWormRead" hidden></div>
+            <div id="symaOptions" class="opt-cards"></div>
+            <button class="next-btn" id="symaReadNext" onclick="symaAfterRead()">Continue</button>
+            <button type="button" class="link-btn" onclick="symaSwapPrompt()">Rather not play this one? Choose another Prompt</button>
+        </div>
+
+        <div class="stage" data-stage="do">
+            <h2 class="stage-title">What happens</h2>
+            <p class="do-rules" id="symaDoRules"></p>
+            <div id="symaDoCards" class="step-cards"></div>
+            <div id="symaEndChoices" class="end-choices" hidden></div>
+            <button class="next-btn" id="symaDoNext" onclick="symaDoNext()">Write →</button>
+        </div>
+
+        <div class="stage" data-stage="write">
+            <div class="prompt-peek"><div class="peek-label">Tonight</div><p id="symaWritePrompt"></p></div>
+            <div id="symaChangeChips" class="sug-titles"></div>
+            <p class="change-rule" id="symaChangeRule"></p>
+            <div class="type-chips" id="symaTypeChips"></div>
+            <p class="type-hint" id="symaTypeHint"></p>
+            <p class="no-fit" id="symaNoFit" hidden>No Arc ends in the right kind of Experience. Write freely below (+2 Skulls), or go back and choose the other option.</p>
+            <div class="arc-picks" id="symaWriteArcs"></div>
+            <textarea id="symaWriteText" class="autogrow page-textarea" rows="5" oninput="autoGrow(this)" placeholder="Write the new Experience, as your Character believes it…"></textarea>
+            <div class="write-tools">
+                <button type="button" class="chip-btn" onclick="symaTellStory()"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg>Tell a Story</button>
+            </div>
+            <button type="button" class="link-btn" id="symaFreeLink" onclick="symaFreeWrite()">None of these fits</button>
+            <button type="button" class="link-btn" id="symaBackOpt" onclick="symaBackToRead()">← Choose the other option</button>
+            <button class="next-btn" onclick="symaKeepWrite()">Keep it →</button>
+        </div>
+
+        <div class="stage" data-stage="rtn">
+            <h2 class="stage-title">Return to Normal</h2>
+            <p class="section-help is-open">The Vampire is gone. Rent must be paid. Change the bottom Experience of any Arc into a Life — as many or as few as you like.</p>
+            <div id="symaRtnArcs" class="rtn-arcs"></div>
+            <div class="end-choices">
+                <button class="btn-strike" onclick="symaRtnKeepRolling()">Keep rolling Prompts</button>
+                <button onclick="symaEndGame('Life returned to normal.')">End the story</button>
+            </div>
+        </div>
+
+        <div class="stage" data-stage="ended">
+            <svg class="art art-grave-lg" aria-hidden="true"><use href="#art-grave"/></svg>
+            <p class="end-reason" id="symaEndReason"></p>
+            <button class="next-btn" onclick="showTab('journal')">Read your Chronicle</button>
+        </div>
+    </div>
+
+    <div class="night tyov-only" id="night" data-stage="roll">
         <div class="night-sky" aria-hidden="true"><div class="sky-stars"></div><div class="sky-glow"></div><div class="sky-line"></div></div>
         <ol class="beats" id="beats" aria-label="Tonight">
             <li data-beat="roll"><span>Roll</span></li>
@@ -484,6 +643,33 @@
 
     <!-- ================= VAMPIRE: the character sheet ================= -->
     <section id="panel-character" class="tab-panel" role="tabpanel" aria-labelledby="tab-character" hidden>
+        <!-- ================= YOU for "So You've Met…" ================= -->
+        <div class="syma-only syma-you">
+            <div id="symaYouHome" class="v-home">
+                <div class="v-portrait">
+                    <div id="symaSigil" class="v-sigil sigil-mortal-xl" aria-hidden="true"></div>
+                    <div id="symaYouSub" class="v-sub"></div>
+                    <div id="symaYouSkulls" class="you-skulls"></div>
+                    <p class="coffin-line" id="symaCoffinLine"></p>
+                </div>
+                <div id="symaTiles" class="v-tiles"></div>
+            </div>
+            <section class="syma-room v-room" data-room="rels" hidden>
+                <div class="room-head"><button type="button" class="room-back" onclick="symaOpenRoom(null)" aria-label="Back"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg></button><h2>Relationships</h2></div>
+                <ul id="symaRels" class="rel-list"></ul>
+                <button class="add-btn" onclick="symaNewRel('mundane')">+ Relationship</button>
+            </section>
+            <section class="syma-room v-room" data-room="lasting" hidden>
+                <div class="room-head"><button type="button" class="room-back" onclick="symaOpenRoom(null)" aria-label="Back"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg></button><h2>Lasting rules</h2></div>
+                <ul id="symaLastingList" class="lasting-list"></ul>
+                <div class="trigger-row"><input type="text" id="symaLastingNew" placeholder="A rule for the rest of the game"><button onclick="symaAddLasting()">Add</button></div>
+            </section>
+            <section class="syma-room v-room" data-room="worm" hidden>
+                <div class="room-head"><button type="button" class="room-back" onclick="symaOpenRoom(null)" aria-label="Back"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg></button><h2>The Worm</h2></div>
+                <p class="section-help is-open">Each night fills the next cell. Brackets are one scene; arrows bring back an earlier night; the clitellum is a turning point.</p>
+                <div id="symaWorm"></div>
+            </section>
+        </div>
         <!-- Home: one-screen portrait. Each tile opens a "room" below. -->
         <div id="vHome" class="v-home">
             <div class="v-portrait">
@@ -555,6 +741,16 @@
 
     <!-- ================= CHRONICLE: the book ================= -->
     <section id="panel-journal" class="tab-panel" role="tabpanel" aria-labelledby="tab-journal" hidden>
+        <div class="syma-only syma-chron">
+            <div class="chron-head">
+                <div class="seg" id="symaChronSeg" role="tablist">
+                    <button type="button" data-v="arcs" onclick="symaChron('arcs')">Arcs</button>
+                    <button type="button" data-v="nights" onclick="symaChron('nights')">Nights</button>
+                </div>
+                <button type="button" class="btn-small btn-strike" onclick="symaExportMarkdown()">Export .md</button>
+            </div>
+            <div id="symaChron"></div>
+        </div>
         <div class="chron-head">
             <h2 class="sr-only">The Chronicle</h2>
             <div class="export-menu">
@@ -610,6 +806,24 @@
     <div id="keeperSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="keeperTitle" hidden>
         <div class="sheet-panel">
             <div class="sheet-head"><h2 id="keeperTitle">Keeper’s tools</h2><button class="icon-btn" onclick="closeKeeper()" aria-label="Close">×</button></div>
+            <div class="syma-only syma-keeper">
+                <p class="section-help is-open">For when a Prompt bends the rules.</p>
+                <div class="keeper-grid">
+                    <span class="jump-group">Go to Prompt <input type="number" id="symaGoNum" min="1" max="95" placeholder="#"><button class="btn-small btn-strike" onclick="closeKeeper(); symaGoTo()">Go</button></span>
+                    <span class="jump-group">Set my Skulls <input type="number" id="symaSkullSet" min="0" placeholder="#"><button class="btn-small btn-strike" onclick="symaSetSkulls()">Set</button></span>
+                    <button class="btn-small btn-strike" onclick="closeKeeper(); symaOpenCoffin()">Check the Coffin</button>
+                    <button class="btn-small btn-strike" onclick="closeKeeper(); symaTellStory()">The Vampire Tells a Story</button>
+                    <button class="btn-small btn-strike" onclick="closeKeeper(); symaKeeperRtn()">Return to Normal</button>
+                    <button class="btn-small btn-strike" onclick="closeKeeper(); symaEndGame('You ended the story here.')">End the story here</button>
+                </div>
+                <h3 class="sub-head">Optional rules</h3>
+                <div class="keeper-grid">
+                    <span><span id="symaWormState"></span> <button class="btn-small btn-strike" onclick="symaToggleWorm()">Add / remove the Worm</button></span>
+                    <label><input type="checkbox" id="symaOptSpeed" onchange="symaSetOpts()"> Victim Speedrun</label>
+                    <label>Become a vampire after <input type="number" id="symaOptBecome" min="0" max="9" onchange="symaSetOpts()"> survived checks (0 = off)</label>
+                </div>
+            </div>
+            <div class="tyov-only">
             <p class="section-help">Only needed when a Prompt tells you to bend the rules of travel.</p>
             <div class="keeper-grid">
                 <label title="Some Prompts reverse time: your next roll moves you BACKWARDS. It clears itself afterwards."><input type="checkbox" id="optReverseTime"> Next roll goes backwards</label>
@@ -632,6 +846,7 @@
             <div class="keeper-grid">
                 <button class="btn-small btn-strike" onclick="closeKeeper(); killAllMortals()">Pass a Century</button>
                 <button class="btn-small btn-strike" onclick="closeKeeper(); loseMemorySlot()">Lose a Memory slot</button>
+            </div>
             </div>
         </div>
     </div>
@@ -669,5 +884,7 @@
     <script src="logic.js"></script>
     <script src="data.js"></script>
     <script src="app.js"></script>
+    <script src="data-syma.js"></script>
+    <script src="syma.js"></script>
 </body>
 </html>

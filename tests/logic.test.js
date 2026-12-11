@@ -390,3 +390,83 @@ test('eraFor: four eras across the Prompt book', () => {
     assert.strictEqual(eraFor(999).index, 3);
     assert.strictEqual(eraFor('x').index, 0);
 });
+
+// ---- So You've Met a Thousand Year Old Vampire ----
+test('SYMA: Change rules are read from an option', () => {
+    const { symaParseChanges } = require('../logic.js');
+    assert.deepStrictEqual(symaParseChanges('Take a Skull. Check the Coffin. Change a Life into a Betrayal or a Secret.'),
+        [{ from: ['life'], to: ['betrayal', 'secret'] }]);
+    assert.deepStrictEqual(symaParseChanges('Change any Experience to a Secret or Trust.'), [{ from: 'any', to: ['secret', 'trust'] }]);
+    // The book's "Change a Trust or Betrayal a Life" (no "into"): last type is the target.
+    assert.deepStrictEqual(symaParseChanges('Change a Trust or Betrayal a Life.'), [{ from: ['trust', 'betrayal'], to: ['life'] }]);
+    assert.deepStrictEqual(symaParseChanges('Change a Betrayal or Strength into any Experience.'), [{ from: ['betrayal', 'strength'], to: 'any' }]);
+    assert.deepStrictEqual(symaParseChanges('Begin a New Arc with a Trust or a Secret describing it.'), [{ newArc: true, from: null, to: ['trust', 'secret'] }]);
+    // Narrative "change" is not an instruction.
+    assert.deepStrictEqual(symaParseChanges('Things change dramatically. Power structures are inverted.'), []);
+});
+
+test('SYMA: effects (Skulls, Coffin, Relationships, endings)', () => {
+    const { symaEffects } = require('../logic.js');
+    const e = symaEffects('Take a Skull and add two Skulls to each Relationship. Check the Coffin.');
+    assert.strictEqual(e.skulls, 1);
+    assert.strictEqual(e.coffin, true);
+    assert.deepStrictEqual(e.relSkulls, [{ n: 2, each: true }]);
+    assert.deepStrictEqual(symaEffects('Give that Relationship five Skulls.').relSkulls, [{ n: 5, each: false }]);
+    assert.deepStrictEqual(symaEffects('Subtract one Skull from the Relationship.').relSkulls, [{ n: -1, each: false }]);
+    assert.strictEqual(symaEffects('Take three Skulls. Check the Coffin. If you survive, remove two Skulls.').removeSkulls, 2);
+    assert.deepStrictEqual(symaEffects('Create a Mundane or Unusual Relationship.').createRel, ['mundane', 'unusual']);
+    const end = symaEffects('End the game, or treat this like a Prompt and roll again. You may, if you like, return to Prompt 10 and let things Return to Normal.');
+    assert.strictEqual(end.ending, true);
+    assert.strictEqual(end.goTo, 10);
+    assert.strictEqual(end.rtn, 10);
+    assert.strictEqual(symaEffects('and begin counting from Prompt Fifty.').rollFrom, 50);
+    assert.deepStrictEqual(symaEffects('Strike through any earlier Strength and replace it with a Trust that ennobles.').strikeReplace, { from: ['strength'], to: ['trust'] });
+    assert.strictEqual(symaEffects('For the rest of the game you may choose to Check the Coffin for a Relationship in lieu of Checking the Coffin for yourself.').proxy, true);
+});
+
+test('SYMA: Prompt travel, tiers and the Change rule', () => {
+    const T = require('../logic.js');
+    assert.strictEqual(T.symaNextPrompt(0, 3, {}, 5), 8);   // first roll counts from Prompt 5
+    assert.strictEqual(T.symaNextPrompt(0, 3, {}, 1), 4);   // "especially bloody game"
+    assert.strictEqual(T.symaNextPrompt(2, -5, {}), 1);
+    assert.strictEqual(T.symaNextPrompt(93, 9, {}), 95);
+    assert.strictEqual(T.symaNextPrompt(10, 2, { 12: 3 }), 13); // used up → next Prompt
+    assert.strictEqual(T.symaNextPrompt(85, 1, { 86: 2 }), 87);
+    assert.strictEqual(T.symaEntriesFor(85), 3);
+    assert.strictEqual(T.symaEntriesFor(86), 2);
+    assert.strictEqual(T.symaEntriesFor(94), 1);
+    assert.strictEqual(T.symaTier(0), 'a');
+    assert.strictEqual(T.symaTier(2), 'c');
+    const arcs = [{ id: 'A', exps: [{ type: 'life' }, { type: 'trust' }] }, { id: 'B', exps: [{ type: 'life' }] }, { id: 'C', exps: [] }];
+    assert.deepStrictEqual(T.symaEligibleArcs(arcs, ['life']), ['B']);   // only the bottom Experience counts
+    assert.deepStrictEqual(T.symaEligibleArcs(arcs, 'any'), ['A', 'B']);
+    assert.deepStrictEqual(T.symaCoffin([3], 4), { total: 3, fail: true });
+    assert.deepStrictEqual(T.symaCoffin([4], 4), { total: 4, fail: false });
+    assert.deepStrictEqual(T.symaCoffin([2, 3], 4), { total: 5, fail: false });
+});
+
+test('SYMA: Worm generation is well-formed', () => {
+    const { symaWorm, symaWormCell } = require('../logic.js');
+    let seed = 7;
+    const rng = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const w = symaWorm(24, rng);
+    assert.strictEqual(w.len, 24);
+    assert.strictEqual(w.brackets.length, 2);
+    assert.strictEqual(w.times.length, 3);
+    assert.strictEqual(w.arrows.length, 3);
+    w.arrows.forEach((a) => assert.ok(a.to < a.from));
+    assert.ok(symaWormCell(w, w.clitellum.start).some((n) => n.kind === 'clitellum'));
+    assert.ok(symaWormCell(w, 24).some((n) => n.kind === 'end'));
+});
+
+test('SYMA: every Prompt in the book is readable by the rules engine', () => {
+    const T = require('../logic.js');
+    const { symaPrompts: P, symaAlt: A } = require('../data-syma.js');
+    assert.strictEqual(Object.keys(P).length, 95);
+    assert.strictEqual(A.length, 341); // Appendix I
+    for (let n = 1; n <= 95; n++) {
+        const tiers = Object.keys(P[n]);
+        assert.strictEqual(tiers.length, T.symaEntriesFor(n), 'Prompt ' + n);
+        if (n <= 85) assert.ok(P[n].c && T.symaParseChanges(P[n].c.text).some((c) => c.newArc) || n === 28, 'c of ' + n);
+    }
+});

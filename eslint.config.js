@@ -31,7 +31,7 @@ const browserGlobals = {
 
 module.exports = [
     {
-        files: ['logic.js', 'app.js', 'sw.js'],
+        files: ['logic.js', 'app.js', 'syma.js', 'data-syma.js', 'sw.js'],
         languageOptions: {
             ecmaVersion: 2022,
             sourceType: 'script',
