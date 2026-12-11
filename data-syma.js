@@ -3,6 +3,8 @@
 // `symaPrompts[n][tier]` = { text, options?: [string, string] }; option text
 // holds the story line(s) then the instructions. `symaAlt` = Appendix I
 // ({ n, g: 'sequence'|'first'|'second'|'third', t }).
+// Source fix: 25b option 1 is missing from the plaintext (it repeats the
+// entry); its text was taken from the printed book, page 25.
 const symaPrompts = {
  "1": {
   "a": {
@@ -471,7 +473,7 @@ const symaPrompts = {
   "b": {
    "text": "The Vampire has some small token that it keeps close. A vial containing a piece of ribbon, a piece of broken jewelry, a scrap of parchment bearing holy words. Is this a new acquisition?",
    "options": [
-    "The Vampire has some small token that it keeps close. A vial containing a piece of ribbon, a piece of broken jewelry, a scrap of parchment bearing holy words. Is this a new acquisition?",
+    "You steal it, but are unsure why you do so.\nChange a Trust or Secret into a Life. During the next Prompt the item will fall into the hands of a Relationship. Give them five Skulls.",
     "You feel sure that if you could hold the object, if only for a moment, you and it would establish some sort of mystical rapport. The Vampire, seemingly unconsciously, never lets that happen.\nChange a Life or Trust to a Secret."
    ]
   },

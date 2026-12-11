@@ -610,7 +610,7 @@
             rollFrom: 0, goBack3d10: /\broll the ten-sided die three times\b/i.test(t), goTo: 0, proxy: /\bin lieu of Checking the Coffin for yourself\b/i.test(t) };
         t.replace(/\btake (a|an|one|two|three|four|five|\d+) skulls?\b/gi, function (m, n) { e.skulls += numWord(n); return m; });
         t.replace(/\bremove (a|one|two|three|\d+) skulls?\b/gi, function (m, n) { e.removeSkulls += numWord(n); return m; });
-        t.replace(/\b(add|give)\s+(?:(that|the|this|each|every|all|a)\s+(?:relationships?\s+)?)?(a|an|one|two|three|four|five|\d+)\s+skulls?(?:\s+to\s+(each|every|all|that|the|this|a)\b)?/gi,
+        t.replace(/\b(add|give)\s+(?:(that|the|this|each|every|all|a|them|him|her)\s+(?:relationships?\s+)?)?(a|an|one|two|three|four|five|\d+)\s+skulls?(?:\s+to\s+(each|every|all|that|the|this|a)\b)?/gi,
             function (m, verb, who1, n, who2) {
                 var who = (who2 || who1 || '').toLowerCase();
                 e.relSkulls.push({ n: numWord(n), each: /each|every|all/.test(who) });

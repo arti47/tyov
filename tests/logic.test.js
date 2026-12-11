@@ -505,3 +505,16 @@ test('SYMA: setup idea packs are complete and use only known tokens', () => {
         texts.forEach((t) => (t.match(/\{(\w+)\}/g) || []).forEach((tok) => assert.ok(['{name}', '{rel1}', '{rel2}'].includes(tok), p.key + ': ' + tok)));
     }
 });
+
+test('SYMA: Prompt 25b option 1 (restored from the printed book) plays as written', () => {
+    const T = require('../logic.js');
+    const { symaPrompts: P } = require('../data-syma.js');
+    const opt = P[25].b.options[0];
+    assert.ok(/^You steal it/.test(opt));
+    assert.deepStrictEqual(T.symaParseChanges(opt), [{ from: ['trust', 'secret'], to: ['life'] }]);
+    assert.deepStrictEqual(T.symaEffects(opt).relSkulls, [{ n: 5, each: false }]);
+    // No option in the book repeats its entry's own text any more.
+    for (const n of Object.keys(P)) for (const t of Object.keys(P[n])) {
+        (P[n][t].options || []).forEach((o) => assert.notStrictEqual(o, P[n][t].text, n + t));
+    }
+});
