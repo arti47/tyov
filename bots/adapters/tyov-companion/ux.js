@@ -125,7 +125,8 @@ module.exports = {
   // A mistake: lose a Skill by accident on its card. The sheet then offers Restore (and ⋯ → Undo).
   undo: [{ id: "lose-skill", what: "Lose a Skill by mistake",
     async mistake(u) {
-      await welcome(u);
+      // The undo check's tap takes text labels only, so skip the welcome cards directly (not under test here).
+      await u.eval(() => dismissWelcome());
       for (const t of ["Thousand Year Old Vampire", "Surprise me", "Begin"]) await u.tap(t);
       await u.wait(3000);
       if (await u.sees("Got it")) await u.tap("Got it");

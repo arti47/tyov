@@ -255,6 +255,8 @@ h3 { font-size: 1.05em; letter-spacing: 0.05em; }
     cursor: pointer;
     font-size: 0.9em;
 }
+/* Its own hover: the generic button hover paints it red under red text. */
+.prompt-banner:hover { background: var(--surface-3); border-color: var(--gold); }
 .prompt-banner .pb-label { font-weight: bold; color: var(--accent-ink); margin-right: 8px; }
 .prompt-banner .pb-text { font-style: italic; color: var(--ink-soft); }
 .prompt-banner .pb-go { float: right; font-size: 0.8em; color: var(--accent-ink); }
@@ -1848,7 +1850,7 @@ body.light-mode .memory-block.strikethrough::after { color: #9b1c14; border-colo
 
 /* Overflow (⋯) menu */
 .mem-menu { position: relative; flex: 0 0 auto; }
-.mem-menu-btn { width: 32px; height: 32px; font-family: var(--font-body); font-size: 1.2rem; color: var(--ink-muted); }
+.mem-menu-btn { width: 44px; height: 44px; font-family: var(--font-body); font-size: 1.2rem; color: var(--ink-muted); }
 .mem-menu-pop {
     position: absolute;
     right: 0;
