@@ -37,6 +37,18 @@
         return entry[getTier(visits)] || 'No text for this tier.';
     }
 
+    // Rules: "If you land on a Prompt and have already responded to all the
+    // entries, move along to the next Prompt." Returns the first Prompt at or
+    // after `target` that still has an unread entry (a single-entry Prompt,
+    // e.g. 72-80, is used up after one visit).
+    function nextOpenPrompt(db, target, visits, max) {
+        max = max || 80;
+        var t = Math.max(1, Math.min(max, target));
+        function entries(n) { var e = db && db[n]; return e ? ['a', 'b', 'c'].filter(function (k) { return e[k]; }).length : 3; }
+        while (t < max && (visits[t] || 0) >= entries(t)) t++;
+        return t;
+    }
+
     // Minimal, XSS-safe markdown: escapes first, then applies **bold**/*italic*/newlines.
     function parseMarkdown(text) {
         if (!text) return '';
@@ -841,6 +853,7 @@
         escapeHtml: escapeHtml,
         getTier: getTier,
         getPromptText: getPromptText,
+        nextOpenPrompt: nextOpenPrompt,
         parseMarkdown: parseMarkdown,
         rollDice: rollDice,
         resolveTraitAction: resolveTraitAction,

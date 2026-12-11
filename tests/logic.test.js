@@ -624,3 +624,15 @@ test('TYOV 10b: a rewritten ending survives normalization', () => {
     assert.strictEqual(normalizeState({}).rewrittenEnding, '');
     assert.strictEqual(normalizeState({ rewrittenEnding: 5 }).rewrittenEnding, '');
 });
+
+test('nextOpenPrompt: a used-up Prompt passes to the next (rules p.11)', () => {
+    const { nextOpenPrompt } = require('../logic.js');
+    const db = { 10: { a: 1, b: 1, c: 1 }, 11: { a: 1, b: 1, c: 1 }, 12: { a: 1, b: 1, c: 1 }, 72: { a: 1 }, 73: { a: 1 } };
+    assert.strictEqual(nextOpenPrompt(db, 10, {}), 10);
+    assert.strictEqual(nextOpenPrompt(db, 10, { 10: 2 }), 10);
+    assert.strictEqual(nextOpenPrompt(db, 10, { 10: 3 }), 11);
+    assert.strictEqual(nextOpenPrompt(db, 10, { 10: 3, 11: 3 }), 12);
+    assert.strictEqual(nextOpenPrompt(db, 72, { 72: 1 }), 73);
+    assert.strictEqual(nextOpenPrompt(db, 0, {}), 1);
+    assert.strictEqual(nextOpenPrompt(db, 80, { 80: 5 }), 80);
+});

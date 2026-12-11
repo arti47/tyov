@@ -1632,7 +1632,8 @@ function rollAndMove() {
     var m = calculateMove();
     animateDice(m);
     setChecked('optReverseTime', false); // Rev. Time is a one-shot; clear it now (A4).
-    state.currentPrompt = Math.max(1, state.currentPrompt + m.diff);
+    var landed = Math.max(1, state.currentPrompt + m.diff);
+    state.currentPrompt = TYOV.nextOpenPrompt(promptDB, landed, state.promptVisits);
     state.promptVisits[state.currentPrompt] = (state.promptVisits[state.currentPrompt] || 0) + 1;
 
     var visits = state.promptVisits[state.currentPrompt];
@@ -1640,7 +1641,8 @@ function rollAndMove() {
     var d10Str = m.multi ? (m.d10_1 + ' + ' + m.d10_2) : ('' + m.d10_1);
     var detail = 'Rolled ' + (m.reverse
         ? ('d6(' + m.d6 + ') - d10(' + d10Str + ')')
-        : ('d10(' + d10Str + ') - d6(' + m.d6 + ')')) + '. Moved by ' + m.diff + '.';
+        : ('d10(' + d10Str + ') - d6(' + m.d6 + ')')) + '. Moved by ' + m.diff + '.' +
+        (landed !== state.currentPrompt ? ' Prompt ' + landed + ' was used up, so on to Prompt ' + state.currentPrompt + '.' : '');
 
     state.display.rollDetails = detail;
     state.display.promptResult = 'Proceed to Prompt ' + state.currentPrompt + tier;
@@ -1660,7 +1662,7 @@ function rollAndMove() {
 
 // A Prompt said where the next move goes (48c → Prompt 10): no dice.
 function goToPendingPrompt() {
-    var target = state.nextPrompt;
+    var target = TYOV.nextOpenPrompt(promptDB, state.nextPrompt, state.promptVisits);
     state.nextPrompt = 0;
     state.currentPrompt = target;
     state.promptVisits[target] = (state.promptVisits[target] || 0) + 1;
