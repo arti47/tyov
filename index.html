@@ -128,7 +128,7 @@
     <!-- First-run welcome: four swipeable cards, one idea each. -->
     <div id="welcomeOverlay" class="modal-overlay welcome" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
         <div class="modal-content welcome-content">
-            <div class="welcome-track" id="welcomeTrack">
+            <div class="welcome-track" id="welcomeTrack" tabindex="0" role="group" aria-label="How the game works — use the arrow keys to move between cards" onkeydown="welcomeKey(event)">
                 <section class="welcome-card">
                     <svg class="art art-hero" aria-hidden="true"><use href="#art-hero"/></svg>
                     <h2 id="welcomeTitle">A thousand years, one night at a time</h2>
@@ -314,11 +314,11 @@
                 </div>
             </div>
             <div class="wizard-error" id="wizErr" role="alert"></div>
+            <button type="button" class="link-btn wiz-surprise" id="wizSurprise" onclick="surpriseMe()"><svg class="ico" aria-hidden="true"><use href="#i-sparkle"/></svg> Surprise me — roll a whole vampire</button>
             <div class="wiz-nav">
                 <button type="button" class="btn-strike" id="wizBack" onclick="wizBack()">Back</button>
                 <button type="button" id="wizNext" onclick="wizNext()">Next</button>
             </div>
-            <button type="button" class="link-btn wiz-surprise" id="wizSurprise" onclick="surpriseMe()"><svg class="ico" aria-hidden="true"><use href="#i-sparkle"/></svg> Surprise me — roll a whole vampire</button>
         </div>
     </div>
 
@@ -404,11 +404,11 @@
                 </div>
             </div>
             <div class="wizard-error" id="symaErr" role="alert"></div>
+            <button type="button" class="link-btn syma-cancel" onclick="symaCancelAdd()">Cancel adding a player</button>
             <div class="wiz-nav">
                 <button type="button" class="btn-strike" id="symaBack" onclick="symaSetupBack()">Back</button>
                 <button type="button" id="symaNext" onclick="symaSetupNext()">Next</button>
             </div>
-            <button type="button" class="link-btn syma-cancel" onclick="symaCancelAdd()">Cancel adding a player</button>
         </div>
     </div>
 
@@ -459,6 +459,8 @@
         <span id="promptBannerText" class="pb-text"></span>
     </button>
 
+    <main id="main">
+    <h1 class="sr-only">Thousand Year Old Vampire — Companion</h1>
     <nav class="tabs" role="tablist" aria-label="Sections">
         <button class="tab-btn" id="tab-play" role="tab" aria-selected="true" aria-controls="panel-play" onclick="showTab('play')"><span class="tab-icon"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg></span><span class="tab-label">Night</span></button>
         <button class="tab-btn" id="tab-character" role="tab" aria-selected="false" aria-controls="panel-character" onclick="navTo('character')"><span class="tab-icon"><svg class="ico" aria-hidden="true"><use href="#i-character"/></svg></span><span class="tab-label">Vampire</span></button>
@@ -712,7 +714,7 @@
                 <div id="memoriesContainer" class="shelf"></div>
                 <button class="add-btn" onclick="addMemoryBlock('memoriesContainer')">+ Memory</button>
                 <div class="boxed-experience">
-                    <h4 class="boxed-title">The Boxed Experience</h4>
+                    <h3 class="boxed-title">The Boxed Experience</h3>
                     <p class="section-help">One perfect moment that never fades and takes no Memory slot.</p>
                     <textarea id="boxedExpText" class="autogrow" rows="2" oninput="autoGrow(this)" placeholder="A moment that never fades... (*italics* / **bold**)"></textarea>
                 </div>
@@ -765,6 +767,7 @@
 
     <!-- ================= CHRONICLE: the book ================= -->
     <section id="panel-journal" class="tab-panel" role="tabpanel" aria-labelledby="tab-journal" hidden>
+        <h2 class="sr-only syma-only">The Chronicle</h2>
         <div class="syma-only syma-chron">
             <div class="chron-head">
                 <div class="seg" id="symaChronSeg" role="tablist">
@@ -826,6 +829,7 @@
         </div>
     </div>
     </section>
+    </main>
 
     <!-- ================= SHEETS ================= -->
     <!-- Keeper's tools: navigation and rare rules, out of the way of play. -->

@@ -143,5 +143,18 @@ module.exports = {
     "Find out what the Diary is for",
     "Read back what you have written",
   ],
-  accept: [],
+  // Design choices the owner accepted (first baseline review). Each says why.
+  accept: [
+    // The game's own words: the rulebook's terms are what players meet in the book, forums and
+    // Prompts; ⋯ → "What the words mean" and the ⓘ dots explain them.
+    { kind: "jargon", why: "the game's own terms, explained in the glossary" },
+    // Keep: the player chooses which Memory holds the answer — every vessel is an equal, legal choice.
+    { kind: "choice-overload", screen: "Night · remember|Vampire", why: "equal Memories / rooms by design" },
+    { kind: "no-primary", screen: "Night · re|Vampire|Memory|Chronicle", why: "tiles, vessels and SYMA option cards are equal choices" },
+    { kind: "dead-end", screen: "What the words mean", why: "a reference sheet; Got it closes it" },
+    { kind: "help-needed", screen: "look-up-word|What the words mean", why: "the task is to open the help" },
+    { kind: "out-of-thumb", screen: "Night", why: "one-handed reach only; the Roll / Continue pills sit low" },
+    // The welcome cards slide by scrolling, which the bot reads as taps doing nothing.
+    { kind: "rage-tap", why: "welcome-card scroll artefact" },
+  ],
 };

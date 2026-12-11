@@ -14,7 +14,7 @@
 //
 // Pure rules live in logic.js (TYOV.syma*); Prompt text in data-syma.js.
 
-/* global el, val, setVal, setText, escapeHtml, ico, toast, showConfirm, showAlert, showTab,
+/* global guardTaps, saveSetupDraft, clearSetupDraft, el, val, setVal, setText, escapeHtml, ico, toast, showConfirm, showAlert, showTab,
    setPageScroll, cue, playSound, autoGrow, autoGrowAll, artHtml, insertAtCaret, announce,
    openEditSheetEl, closeEditSheet, dieFace, playDawn, checked, setChecked, syncNameDisplay,
    rollMeaning, meaningTable, symaPrompts, symaAlt, symaIdeaPacks, TYOV, readSlots, writeSlots, sigilHtml, showWizard,
@@ -95,6 +95,9 @@ function symaNormalize(d) {
 var symaSaveTimer = null;
 function symaPersist() {
     if (!syma) return;
+    // Not begun yet (the setup deck is open): the setup draft holds the
+    // entries; saving an empty game here made a reload boot into it.
+    if (!syma.arcs || !syma.arcs.length) return;
     syma.currentName = val('currentName');
     syma.settings = collectSettings();
     symaSyncCur();
@@ -200,6 +203,7 @@ function symaAddPlayer() {
 }
 function symaCancelAdd() {
     el('symaSetup').style.display = 'none';
+    guardTaps();
     symaSetupMode = 'new';
 }
 function symaSetupCards() { return document.querySelectorAll('#symaCards .wiz-card'); }
@@ -224,6 +228,7 @@ function symaSetupGo(i) {
         }).join('');
     }
     autoGrowAll(card);
+    if (typeof saveSetupDraft === 'function') saveSetupDraft();
 }
 function symaSetupBack() { symaSetupGo(symaSetupIndex - 1); }
 function symaSetupNext() {
@@ -370,6 +375,11 @@ function symaRelRowHtml() {
         '<input type="text" class="rel-desc" placeholder="A few words: who are they to you?"></div>';
 }
 function symaAddRelRow() { el('symaRelRows').insertAdjacentHTML('beforeend', symaRelRowHtml()); }
+function symaSetupRelsRaw() {
+    return Array.prototype.map.call(document.querySelectorAll('#symaRelRows .rel-row'), function (r) {
+        return { name: r.querySelector('.rel-name').value, pronouns: r.querySelector('.rel-pro').value, desc: r.querySelector('.rel-desc').value };
+    });
+}
 function symaSetupRels() {
     return Array.prototype.map.call(document.querySelectorAll('#symaRelRows .rel-row'), function (r) {
         return { name: r.querySelector('.rel-name').value.trim(), pronouns: r.querySelector('.rel-pro').value.trim(),
@@ -411,6 +421,7 @@ function symaFinishAddPlayer() {
         syma.rels.push({ id: symaId(), name: r.name, pronouns: r.pronouns, desc: r.desc, kind: 'mundane', skulls: 2, gone: false });
     });
     el('symaSetup').style.display = 'none';
+    guardTaps();
     symaSetupMode = 'new';
     symaLoadPlayer(syma.cur);
     symaRenderAll();
@@ -434,6 +445,8 @@ function symaFinishSetup() {
     if (checked('symaWormOn')) syma.opts.worm = TYOV.symaWormNormalize(TYOV.symaWorm(24));
     syma.settings = collectSettings();
     el('symaSetup').style.display = 'none';
+    guardTaps();
+    clearSetupDraft();
     setVal('currentName', syma.currentName);
     syncNameDisplay();
     isGameLoaded = true;
@@ -533,7 +546,7 @@ function symaSkullsHtml(n, cls) {
     for (var i = 0; i < show; i++) out += ico('i-skull', 'skull-pip');
     if (n > 12) out += '<span class="skull-more">+' + (n - 12) + '</span>';
     if (!n) out = '<span class="skull-none">no Skulls</span>';
-    return '<span class="skulls ' + (cls || '') + '" aria-label="' + n + ' Skulls">' + out + '</span>';
+    return '<span class="skulls ' + (cls || '') + '" role="img" aria-label="' + n + ' Skulls">' + out + '</span>';
 }
 
 // ---- Night ----

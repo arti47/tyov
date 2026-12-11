@@ -56,6 +56,8 @@
     --gold-soft: rgba(201, 162, 74, 0.18);
     --moss: #4f6b3e;
     --steel: #4c5e6e;
+    --moss-ink: #8fb07a;        /* moss / steel as text on dark surfaces (AA) */
+    --steel-ink: #8fa6bb;
     --amber-ink: #e3a548;       /* warnings / coach line as text (AA) */
     --border: #3a302b;
     --border-strong: #5c4b40;
@@ -100,13 +102,15 @@ body.light-mode,
     --accent-hover: #a12424;
     --accent-ink: #8a1c1c;
     --on-accent: #fff8ee;
-    --gold: #8a6a20;
+    --gold: #6e5214;            /* ≥ 4.5:1 on --surface-3 parchment */
     --scorch: rgba(70, 34, 10, 0.55);
     --ember: rgba(200, 90, 20, 0.6);
     --diary-rule: rgba(110, 80, 30, 0.14);
     --gold-soft: rgba(138, 106, 32, 0.15);
     --moss: #4a6538;
     --steel: #4c5e6e;
+    --moss-ink: #4a6538;
+    --steel-ink: #4c5e6e;
     --amber-ink: #8a4f00;
     --border: #cdb991;
     --border-strong: #a8916a;
@@ -251,9 +255,9 @@ h3 { font-size: 1.05em; letter-spacing: 0.05em; }
     cursor: pointer;
     font-size: 0.9em;
 }
-.prompt-banner .pb-label { font-weight: bold; color: var(--accent-color); margin-right: 8px; }
+.prompt-banner .pb-label { font-weight: bold; color: var(--accent-ink); margin-right: 8px; }
 .prompt-banner .pb-text { font-style: italic; color: var(--ink-soft); }
-.prompt-banner .pb-go { float: right; font-size: 0.8em; color: var(--accent-color); }
+.prompt-banner .pb-go { float: right; font-size: 0.8em; color: var(--accent-ink); }
 body.light-mode .prompt-banner .pb-text { color: var(--ink-muted); }
 
 /* Meaning-table "spark" inspiration (words shown, not inserted). */
@@ -2838,7 +2842,7 @@ body.nudges-quiet #backupNudge { display: none !important; }
 .v-pips { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; margin-top: 2px; }
 .v-pips i { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
 .v-pips i.off { background: transparent; box-shadow: inset 0 0 0 1px var(--ink-faint); }
-.v-pips.is-none { font-size: 0.7rem; color: var(--ink-faint); font-style: italic; }
+.v-pips.is-none { font-size: 0.7rem; color: var(--ink-muted); font-style: italic; }
 .v-home .name-history { text-align: center; margin-top: var(--sp-4); }
 .v-home .name-history:empty { display: none; }
 
@@ -2951,6 +2955,16 @@ body.nudges-quiet #backupNudge { display: none !important; }
 .sug-more { align-self: center; display: inline-flex; align-items: center; gap: 6px; }
 .sug-more .ico { width: 16px; height: 16px; }
 .wiz-nav { display: flex; gap: var(--sp-3); }
+/* Back / Next stay on screen however long the card is (the review cards run
+   below the fold on phones). */
+.wiz-shell > .wiz-nav {
+    position: sticky; z-index: 2;
+    bottom: calc(-1 * var(--modal-pad, 30px));
+    background: var(--surface);
+    padding: 12px 0 var(--modal-pad, 30px);
+    margin-bottom: calc(-1 * var(--modal-pad, 30px));
+    box-shadow: 0 -10px 14px -10px rgba(0, 0, 0, 0.45);
+}
 .wiz-nav button { flex: 1; margin: 0; }
 .wiz-surprise { align-self: center; display: inline-flex; align-items: center; gap: 6px; color: var(--gold); }
 .wiz-surprise[hidden] { display: none; }
@@ -3150,10 +3164,11 @@ body.game-syma #panel-play > :not(.syma-only),
 body.game-syma #panel-character > :not(.syma-only),
 body.game-syma #panel-journal > :not(.syma-only) { display: none !important; }
 
-:root {
+/* On body, not :root, so they follow the active theme (see the aliases). */
+body {
     --xp-life: var(--gold);
-    --xp-trust: var(--moss);
-    --xp-secret: var(--steel);
+    --xp-trust: var(--moss-ink);
+    --xp-secret: var(--steel-ink);
     --xp-strength: var(--amber-ink);
     --xp-betrayal: var(--accent-ink);
 }
@@ -3168,7 +3183,7 @@ body.game-syma #panel-journal > :not(.syma-only) { display: none !important; }
 }
 .game-card:hover { border-color: var(--gold); background: var(--surface-3); color: var(--ink); }
 .game-art { width: min(70%, 220px); height: auto; aspect-ratio: 160 / 56; color: var(--gold); opacity: 0.8; }
-.game-name { font-family: var(--font-display); font-size: 1.05rem; color: var(--accent-ink); }
+.game-name { font-family: var(--font-display); font-size: 1.05rem; color: var(--ink); }
 .game-line { font-style: italic; color: var(--ink-soft); }
 
 /* Setup */
@@ -3456,3 +3471,18 @@ body.keepsake-open { overflow: hidden; }
 /* Lasting dice rule (alt. 77a / 55c) above the Roll button */
 .roll-rule { max-width: 34ch; margin: 0 auto var(--sp-3); text-align: center; font-size: var(--fs-sm); color: var(--ink-soft); font-style: italic; }
 .roll-rule[hidden] { display: none; }
+
+/* ===== Tap targets: at least 44px for the controls a thumb reaches for ===== */
+.link-btn,
+.app-header .name-display,
+.chron-head .btn-small, .chron-head .seg button,
+.syma-chron .btn-small,
+.exp-add, .spark-btn,
+.type-chip-x {
+    min-height: 44px;
+}
+.link-btn, .chron-head .btn-small, .syma-chron .btn-small { display: inline-flex; align-items: center; justify-content: center; }
+.seal-chip { min-height: 40px; }
+.dice-log > summary,
+.syma-options > summary { padding: 12px 0; }
+.chron-more > summary { min-height: 44px; }

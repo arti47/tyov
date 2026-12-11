@@ -1,4 +1,4 @@
-/* global activeGame:writable, symaBook, tyovAlt, tyovAltStarts, tyovAltEndings, syma:writable, symaRoom, symaRenderAll, symaOpenRoom, symaCurrentEntry, symaSaveSoon, chooseGame, symaBoot, symaUndo, symaHelp */
+/* global activeGame:writable, symaBook, tyovAlt, tyovAltStarts, tyovAltEndings, syma:writable, symaRoom, symaRenderAll, symaOpenRoom, symaCurrentEntry, symaSaveSoon, chooseGame, symaBoot, symaUndo, symaHelp, symaSetupMode, symaSetupIndex, symaPack:writable, symaSetupRelsRaw, symaStartSetup, symaSetupRelRows, symaIdeaPacks, symaRenderMeetChoices, symaSetupGo */
 // app.js
 // The engine for the Thousand Year Old Vampire Companion.
 //
@@ -340,6 +340,7 @@ function wizGoto(i) {
     if (isReview) renderWizReview();
     else if (!card.querySelector('.wiz-sugs').innerHTML) wizSuggest(card);
     autoGrowAll(card);
+    saveSetupDraft();
     // On touch screens the keyboard would hide the suggestion cards.
     var fine = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
     var f = wizFields(card)[0];
@@ -518,6 +519,8 @@ function finishSetup() {
     state.memories.push(newMemory(val('setupMemTheme5'), val('setupMemExp5')));
 
     el('setupWizard').style.display = 'none';
+    guardTaps();
+    clearSetupDraft();
     isGameLoaded = true;
     applyState();
     persist();
@@ -531,6 +534,78 @@ function showWizard() {
     for (var i = 0; i < sugs.length; i++) sugs[i].innerHTML = '';
     wizGoto(0);
 }
+
+// ---- Setup draft: a reload mid-creation reopens the deck with its entries ----
+// Kept per save slot, outside the save itself; cleared once the game begins.
+function setupDraftKey() { return SAVE_KEY + '_setup'; }
+function setupOpenGame() {
+    var w = el('setupWizard'), s = el('symaSetup');
+    if (w && w.style.display === 'flex') return 'tyov';
+    if (s && s.style.display === 'flex' && typeof symaSetupMode !== 'undefined' && symaSetupMode === 'new') return 'syma';
+    return '';
+}
+function saveSetupDraft() {
+    var game = setupOpenGame();
+    if (!game) return;
+    var box = el(game === 'tyov' ? 'wizCards' : 'symaCards');
+    var d = { game: game, fields: {}, checks: {} };
+    Array.prototype.forEach.call(box.querySelectorAll('input[id], textarea[id], select[id]'), function (f) {
+        if (f.type === 'checkbox' || f.type === 'radio') d.checks[f.id] = f.checked;
+        else d.fields[f.id] = f.value;
+    });
+    if (game === 'tyov') {
+        d.card = wizIndex;
+        d.pack = activePack && typeof settingPacks !== 'undefined' ? settingPacks.indexOf(activePack) : -1;
+    } else {
+        d.card = symaSetupIndex;
+        d.pack = symaPack ? symaPack.key : '';
+        var arc = document.querySelector('input[name="symaMeetArc"]:checked');
+        d.meetArc = arc ? arc.value : '';
+        d.rels = symaSetupRelsRaw();
+    }
+    try { localStorage.setItem(setupDraftKey(), JSON.stringify(d)); } catch (e) { /* ignore */ }
+}
+function clearSetupDraft() { try { localStorage.removeItem(setupDraftKey()); } catch (e) { /* ignore */ } }
+function readSetupDraft() {
+    try { return JSON.parse(localStorage.getItem(setupDraftKey()) || 'null'); } catch (e) { return null; }
+}
+function fillSetupFields(d) {
+    Object.keys(d.fields || {}).forEach(function (id) { var f = el(id); if (f) f.value = d.fields[id]; });
+    Object.keys(d.checks || {}).forEach(function (id) { var f = el(id); if (f) f.checked = !!d.checks[id]; });
+}
+// Reopens the deck a reload interrupted; false when there is nothing to resume.
+function resumeSetupDraft() {
+    var d = readSetupDraft();
+    if (!d || (d.game !== 'tyov' && d.game !== 'syma')) return false;
+    if (d.game === 'syma') {
+        symaStartSetup();
+        var rels = d.rels || [];
+        symaSetupRelRows(Math.max(3, rels.length));
+        var rows = document.querySelectorAll('#symaRelRows .rel-row');
+        rels.forEach(function (r, i) {
+            if (!rows[i]) return;
+            rows[i].querySelector('.rel-name').value = r.name || '';
+            rows[i].querySelector('.rel-pro').value = r.pronouns || '';
+            rows[i].querySelector('.rel-desc').value = r.desc || '';
+        });
+        fillSetupFields(d);
+        symaPack = (typeof symaIdeaPacks !== 'undefined' ? symaIdeaPacks : []).filter(function (p) { return p.key === d.pack; })[0] || null;
+        symaRenderMeetChoices();
+        if (d.meetArc) {
+            var r = document.querySelector('input[name="symaMeetArc"][value="' + d.meetArc + '"]');
+            if (r) r.checked = true;
+        }
+        symaSetupGo(d.card || 0);
+    } else {
+        showWizard();
+        if (typeof settingPacks !== 'undefined' && d.pack >= 0) activePack = settingPacks[d.pack] || null;
+        fillSetupFields(d);
+        wizGoto(d.card || 0);
+    }
+    return true;
+}
+document.addEventListener('input', saveSetupDraft);
+document.addEventListener('change', saveSetupDraft);
 
 // ==========================================
 // SAVE, LOAD, MIGRATION & UNDO
@@ -708,6 +783,7 @@ function loadGame() {
     if (!saved) {
         // First ever run: explain the game before demanding a vampire.
         if (showWelcomeIfFirstRun()) return;
+        if (resumeSetupDraft()) return;
         chooseGame();
         return;
     }
@@ -2937,9 +3013,19 @@ function sparkInto(id, fieldIds) {
 // coach line that says what to do next at every point in the loop.
 var WELCOME_SEEN_KEY = 'tyov_welcome_seen';
 
+// Tap guard: a quick double tap on a button that opens or closes a screen
+// would land its second tap on whatever appears underneath (the game chooser,
+// the nav bar). Swallow clicks for a moment after any such switch.
+var tapGuardUntil = 0;
+function guardTaps(ms) { tapGuardUntil = Date.now() + (ms || 350); }
+document.addEventListener('click', function (ev) {
+    if (Date.now() < tapGuardUntil) { ev.preventDefault(); ev.stopPropagation(); }
+}, true);
+
 function openOverlay(id) {
     var o = el(id);
     if (!o) return;
+    guardTaps();
     o.classList.add('show');
     var panel = o.querySelector('.modal-content');
     if (panel) panel.scrollTop = 0; // always start at the title, not mid-text
@@ -2948,6 +3034,7 @@ function openOverlay(id) {
 }
 function closeOverlay(id) {
     var o = el(id);
+    if (o && o.classList.contains('show')) guardTaps();
     if (o) o.classList.remove('show');
 }
 function isOverlayOpen(id) {
@@ -3599,8 +3686,13 @@ function initServiceWorker() {
         });
     }).catch(function () { /* SW registration is best-effort */ });
 
+    // Reload only when an existing worker is replaced (an update). On the very
+    // first visit clients.claim() also fires controllerchange; reloading then
+    // threw away whatever the newcomer had started.
+    var hadController = !!navigator.serviceWorker.controller;
     var refreshing = false;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController) { hadController = true; return; }
         if (refreshing) return;
         refreshing = true;
         window.location.reload();
@@ -4367,6 +4459,15 @@ function welcomeNext() {
     welcomeGoalTimer = setTimeout(function () { welcomeGoal = null; syncWelcomeDots(); }, 600);
     var n = el('welcomeNext');
     if (n && welcomeGoal >= count - 1) n.textContent = welcomeAlreadySeen() ? 'Close' : 'Make my vampire';
+}
+// Arrow keys move the welcome cards when the track has focus.
+function welcomeKey(e) {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    var t = el('welcomeTrack');
+    var count = document.querySelectorAll('#welcomeDots span').length;
+    var i = Math.max(0, Math.min(count - 1, welcomeIndex() + (e.key === 'ArrowRight' ? 1 : -1)));
+    t.scrollTo({ left: i * t.clientWidth, behavior: 'smooth' });
 }
 // --- Vampire portrait + rooms ----------------------------------------------
 // The Vampire tab opens on one screen: a wax seal, the Memory candles and six
