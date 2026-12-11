@@ -83,8 +83,8 @@ the rage-tap artefact), each with a `why`. A veteran persona starts with the ste
 (`tyov_tour_seen`). First baseline (21 personas): **ease 92/100**, 78 fail, ~1.9k warn. After the fixes (see **UX
 bot fixes** in the Roadmap's Done list): quick set ease 100, 0 fail; all personas ease ~100, 1 fail,
 24 warn over 144 of 147 runs (the run was cut off by a timeout — allow it ≥ 35 min); only the chaos
-tester leaves two tasks unfinished. Left as warnings: SYMA's Roll pill doesn't stand out from the
-header buttons (no-primary).
+tester leaves two tasks unfinished. SYMA's Roll (`#symaRoll`) then got the TYOV `.roll-btn` look
+(it had an unstyled class), which cleared the last no-primary warning on its Night · roll.
 
 ## File map
 
@@ -103,12 +103,12 @@ header buttons (no-primary).
 | `assets/dice.wav`, `assets/page.wav` | Bundled, precached sound effects (dice roll, page turn) — local so audio works offline. Generated lightweight WAVs. |
 | `assets/icon-192.png`, `assets/icon-512.png`, `assets/icon-180.png` | PWA / home-screen icons (192 & 512 for the manifest incl. `maskable`; 180 for the iOS `apple-touch-icon`). Generated PNGs (blood-red field, dark moon, white fangs). |
 | `manifest.json` | PWA manifest: name/short_name/description, `start_url`/`scope`/`id` (all relative so it works under a Pages subpath), `standalone`, colors, and PNG icons (`any` + `maskable`). Drives "Add to Home Screen". |
-| `sw.js` | Service worker. `CACHE_NAME` = `vampire-chronicle-v66`. Precaches assets (incl. `assets/*.wav`, `assets/icon-*.png` and `assets/fonts/*.woff2`), deletes old caches on activate, network-first for navigations + same-origin html/js/css/json (avoids version skew), stale-while-revalidate for other assets. **Does not `skipWaiting()` on install** — it waits so the page can offer "tap to update", and calls `skipWaiting()` only on a `SKIP_WAITING` message. |
+| `sw.js` | Service worker. `CACHE_NAME` = `vampire-chronicle-v67`. Precaches assets (incl. `assets/*.wav`, `assets/icon-*.png` and `assets/fonts/*.woff2`), deletes old caches on activate, network-first for navigations + same-origin html/js/css/json (avoids version skew), stale-while-revalidate for other assets. **Does not `skipWaiting()` on install** — it waits so the page can offer "tap to update", and calls `skipWaiting()` only on a `SKIP_WAITING` message. |
 | `.github/workflows/pages.yml` | GitHub Actions workflow: on push to `main`, runs `npm test` then deploys the repo root to **GitHub Pages**. Requires Pages Source = "GitHub Actions" (one-time repo setting). |
 | `.github/workflows/ci.yml` | CI workflow: on push to `main` and on PRs, runs `npm ci` → `npm test` → `npm run lint`. |
 | `tests/logic.test.js` | Unit tests for `logic.js` (escaping, tiers, prompt text, markdown, dice, `resolveTraitAction`, `rollMeaning`, `pickSuggestions`, `fillTemplate`, `traitForms`, `candleStates`, `trackMarks`, `monogram`, `promptActions`, the turn stages (`nextStage`/`prevStage`/`normTurn`/`splitActions`), reminders/`countFrom`, Appendix One `altText`/`altChoices`/`altActions`/`ALT_FIXES` + the data's shape, `promptVignette` (incl. every Prompt maps to a known picture), `eraFor`, state normalization `normalizeState`/`normMem`/`defaultState`, the second game's idea packs, and the second game: change parsing, effects, travel, tiers, the bottom-of-Arc rule, the Coffin, the Worm (generated and hand-made), and a check that all 95 Prompts parse). |
 | `package.json` / `package-lock.json` | Scripts: `test`, `serve`, `lint`, and play-bots' `bots`, `bots:quick`, `bots:ux`, `bots:ux:all`. devDependencies: ESLint, `play-bots` (pinned `github:arti47/play-bots#v1.3.1`) and `playwright-core`; the lockfile pins them. |
-| `bots/adapters/tyov-companion/` | The **play-bots** adapter (`index.js`, starter `flows.js`/`referee.js` from `play-bots init`; the rules bots are not ported yet — no rules inventory or mutants). `ux.js` = the **UX bots** block (`ux: require("./ux")`): 7 newcomer tasks from a first launch, tapped by visible label with budgets (make-vampire, first-roll, first-night, read-chronicle, see-memories, look-up-word, other-game), 18 jargon words with plain words, the selectors (`explained`, `result`, `nav`, `help`, `dialog`, `screen`, a `route` naming the open dialog / tab + Night beat or Vampire room), an undo case (lose a Skill → Restore), the update check (`sw.js` → `#updateToast`), a quiz and stranger goals. `accept` is empty until the owner decides on the findings. Reports go to `bots/reports/` (git-ignored). |
+| `bots/adapters/tyov-companion/` | The **play-bots** adapter (`index.js`, starter `flows.js`/`referee.js` from `play-bots init`; the rules bots are not ported yet — no rules inventory or mutants). `ux.js` = the **UX bots** block (`ux: require("./ux")`): 7 newcomer tasks from a first launch, tapped by visible label with budgets (make-vampire, first-roll, first-night, read-chronicle, see-memories, look-up-word, other-game), 18 jargon words with plain words, the selectors (`explained`, `result`, `nav`, `help`, `dialog`, `screen`, a `route` naming the open dialog / tab + Night beat or Vampire room), an undo case (lose a Skill → Restore), the update check (`sw.js` → `#updateToast`), a quiz and stranger goals. `accept` lists the owner-accepted design choices, each with a `why`. Reports go to `bots/reports/` (git-ignored). |
 | `.claude/agents/`, `.claude/skills/play-bots/` | Installed by `play-bots init`: the `solo-rpg-playtester` and `ux-stranger` agents and the play-bots skill. |
 | `eslint.config.js` | Flat ESLint config with browser + test globals. |
 | `.gitignore` | Ignores `node_modules/`, editor cruft, and `_qa_*.html` scratch files. |
@@ -600,7 +600,7 @@ under that subpath. Every asset the SW precaches must stay same-origin/relative.
   (`preventDefault`, or Enter re-clicks the just-focused title button).
   `syncThemeColor()` keeps `<meta name="theme-color">` in step with the theme.
 - **Tap guard**: `guardTaps(ms)` (app.js) swallows clicks for ~700 ms within 40px of the tap that switched the screen (a capture listener), so deliberate fast taps elsewhere still work;
-  `openOverlay`/`closeOverlay`, `finishSetup`, the SYMA setup's close `dismissTour` (the controls slide up into the tip), both Surprise me buttons and opening the ⋯ menu call it. Call it when
+  `openOverlay`/`closeOverlay`, `finishSetup`, the SYMA setup's close, `dismissTour` (the controls slide up into the tip), both Surprise me buttons and opening the ⋯ menu call it. Call it when
   you add another full-screen open/close.
 - **Setup drafts**: while either creation deck is open, `saveSetupDraft` (on input/change and each
   card change) stores its fields, card and setting pack under `<slot key>_setup`;
@@ -624,7 +624,7 @@ under that subpath. Every asset the SW precaches must stay same-origin/relative.
 ### Bumping the service worker cache
 If you change any cached asset (`index.html`, `styles.css`, `logic.js`,
 `app.js`, `data.js`, `manifest.json`, `assets/*.wav`, `assets/icon-*.png`), bump
-`CACHE_NAME` in `sw.js` (currently `-v66`). Bumping it is also what makes the
+`CACHE_NAME` in `sw.js` (currently `-v67`). Bumping it is also what makes the
 deployed `sw.js` byte-different, which is what triggers the tap-to-update toast
 for existing installs. The SW also network-first-loads navigations, so updates
 generally land on next load even without a bump — but bump for certainty, and
