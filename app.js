@@ -1450,6 +1450,7 @@ function rollAndMove() {
 
     if (state.currentPrompt === 0) state.currentPrompt = 1;
 
+    if (state.nextPrompt) { goToPendingPrompt(); return; }
     var m = calculateMove();
     animateDice(m);
     setChecked('optReverseTime', false); // Rev. Time is a one-shot; clear it now (A4).
@@ -1473,6 +1474,27 @@ function rollAndMove() {
     tickRollCounters();
     applyDisplay();
     state.turn = { stage: 'reveal', done: [] }; // a new Prompt: read it next
+    updatePromptMeta();
+    checkTriggers();
+    checkGameOver();
+    persist();
+}
+
+// A Prompt said where the next move goes (48c → Prompt 10): no dice.
+function goToPendingPrompt() {
+    var target = state.nextPrompt;
+    state.nextPrompt = 0;
+    state.currentPrompt = target;
+    state.promptVisits[target] = (state.promptVisits[target] || 0) + 1;
+    var visits = state.promptVisits[target], tier = getTier(visits);
+    state.display.rollDetails = 'Returned to Prompt ' + target + ' (no roll).';
+    state.display.promptResult = 'Proceed to Prompt ' + target + tier;
+    updatePromptDisplay(target, visits);
+    addToHistoryLog('Returned to Prompt ' + target + tier);
+    announce('Prompt ' + target + tier + '. ' + state.display.promptText);
+    tickRollCounters();
+    applyDisplay();
+    state.turn = { stage: 'reveal', done: [] };
     updatePromptMeta();
     checkTriggers();
     checkGameOver();
@@ -1630,7 +1652,11 @@ function showTraitPicker(kind, anchorBtn) {
         : kind === 'memories' ? 'File as an Experience'
         : kind === 'memoryops' ? 'Memory actions'
         : kind === 'loseskills' ? 'Lose a Skill'
-        : kind === 'losemarks' ? 'Lose a Mark' : 'Lose a Resource');
+        : kind === 'losemarks' ? 'Lose a Mark'
+        : kind === 'toimmortal' ? 'A mortal becomes immortal'
+        : kind === 'chartores' ? 'A Character becomes a Resource'
+        : kind === 'editmem' ? 'Rewrite a Memory'
+        : kind === 'edittrait' ? 'Rewrite a trait' : 'Lose a Resource');
     pop.innerHTML = kind === 'memories' ? memoryPickerHTML()
         : kind === 'memoryops' ? memoryOpsHTML()
         : traitPickerHTML(kind);
@@ -1679,6 +1705,32 @@ function traitPickerHTML(kind) {
                 return traitPickerRow(kind, x.id, x.text, x.lost, '✗', isSkill && x.checked ? 'checked' : '');
             }).join('')
             : '<p class="tp-empty">No ' + (isSkill ? 'Skills' : 'Marks') + '.</p>';
+    } else if (kind === 'toimmortal' || kind === 'chartores') {
+        var toImm = kind === 'toimmortal';
+        title = toImm ? 'A mortal becomes immortal' : 'A Character becomes a Resource';
+        hint = toImm ? 'Tap the mortal who is changed.' : 'Tap the Character: they are struck out and become a Resource of the same name.';
+        var cands = state.characters.filter(function (c) { return !c.lost && (!toImm || c.type === 'Mortal'); });
+        body = cands.length
+            ? cands.map(function (c) { return traitPickerRow(kind, c.id, c.text, false, '', c.type); }).join('')
+            : '<p class="tp-empty">No ' + (toImm ? 'living mortals' : 'living Characters') + '.</p>';
+    } else if (kind === 'editmem') {
+        title = 'Rewrite a Memory';
+        hint = 'Tap a Memory to open it and change its words.';
+        var refs = allMemoryRefs();
+        body = refs.length
+            ? refs.map(function (r) {
+                return traitPickerRow(kind, r.list + ':' + r.m.id, r.m.theme || firstExperienceOf(r.m) || 'Untitled Memory', false, '', r.list === 'diary' ? 'diary' : (r.m.lost ? 'forgotten' : ''));
+            }).join('')
+            : '<p class="tp-empty">No Memories yet.</p>';
+    } else if (kind === 'edittrait') {
+        title = 'Rewrite a trait';
+        hint = 'Tap a trait to open it and change it.';
+        var groups = [['skills', 'Skill'], ['resources', 'Resource'], ['characters', 'Character'], ['marks', 'Mark']];
+        body = groups.map(function (g) {
+            return state[g[0]].filter(function (x) { return !x.lost; }).map(function (x) {
+                return traitPickerRow(kind, g[0] + ':' + x.id, x.text, false, '', g[1]);
+            }).join('');
+        }).join('') || '<p class="tp-empty">No traits.</p>';
     } else {
         title = 'Lose a Resource';
         hint = 'Tap to lose — or restore — a Resource.';
@@ -1712,6 +1764,35 @@ function traitPickerRow(kind, id, text, on, glyph, tag) {
 
 function pickTrait(kind, id) {
     var on;
+    if (kind === 'editmem' || kind === 'edittrait') {
+        var parts = id.split(':');
+        closeTraitPicker();
+        autoMarkStep(kind);
+        if (kind === 'editmem') openMemorySheet(parts[0], parts[1]);
+        else openTraitSheet(parts[0], parts[1]);
+        return;
+    }
+    if (kind === 'toimmortal' || kind === 'chartores') {
+        var c = findEntity('characters', id);
+        if (!c) return;
+        closeTraitPicker();
+        if (kind === 'toimmortal') {
+            setCharacterType(id, 'Immortal'); // pushUndo + render + persist
+            announce('"' + (c.text || 'Unnamed') + '" is now immortal.');
+        } else {
+            pushUndo();
+            c.lost = true;
+            state.resources.push({ id: genId(), text: c.text || '', lost: false });
+            renderCharacters();
+            renderResources();
+            checkSurvivalState();
+            cue('lose');
+            persist();
+            announce('"' + (c.text || 'Unnamed') + '" is now a Resource.');
+        }
+        autoMarkStep(kind);
+        return;
+    }
     if (kind === 'skills') {
         var s = findEntity('skills', id);
         if (!s) return;
@@ -2266,6 +2347,43 @@ function loseMemorySlot() {
     });
 }
 
+// 52a: "Create an additional Memory slot".
+function gainMemorySlot() {
+    pushUndo();
+    state.maxMemories = state.maxMemories + 1;
+    updateMemoryCount();
+    cue('gain');
+    toast('A new Memory slot. Max is now ' + state.maxMemories + '.', 'info');
+    persist();
+}
+
+// 48c: "You may abandon this Earth … leave behind all Characters, Marks, and
+// Resources except a Silver Sword and return to Prompt 10."
+function abandonEarth() {
+    showConfirm({
+        title: 'Abandon this Earth?',
+        message: 'Every Character, Mark and Resource is left behind (losing the Diary strikes its Memories). You keep only a Silver Sword, and your next move takes you to Prompt 10 instead of a roll.',
+        confirmLabel: 'Go where none may follow',
+        danger: true,
+        onConfirm: function () {
+            pushUndo();
+            ['characters', 'marks', 'resources'].forEach(function (k) {
+                state[k].forEach(function (x) { x.lost = true; });
+            });
+            state.diary.forEach(function (m) { m.lost = true; markForgotten(m); });
+            state.resources.push({ id: genId(), text: 'A Silver Sword', lost: false });
+            state.nextPrompt = 10;
+            ['characters', 'marks', 'resources'].forEach(renderList);
+            renderMemoryList('diary');
+            updateDiaryCount();
+            checkSurvivalState();
+            markStep('dreamland', true);
+            cue('lose');
+            persist();
+        }
+    });
+}
+
 // ==========================================
 // RENDER / APPLY FULL STATE
 // ==========================================
@@ -2649,7 +2767,7 @@ function memoryOpsHTML() {
     var body = rows || '<p class="tp-empty">No Memories yet.</p>';
     // Rules: "Convert a Memory to a Skill" also strikes the Memory out, while
     // "create a Skill based on a Memory" keeps it. Pre-tick from the Prompt.
-    var convert = /\bconvert a memory\b/i.test(state.display.promptText || '');
+    var convert = /\bconvert(?:ing)? (?:a|an) (?:old )?memory\b/i.test(state.display.promptText || '');
     var footer = skillMode
         ? '<label class="tp-row tp-check"><input type="checkbox" id="memConvert"' + (convert ? ' checked' : '') + '>' +
           '<span class="tp-name">Also strike out that Memory (convert it)</span></label>' +
@@ -3561,7 +3679,14 @@ var STEP_CARDS = {
     newCharacter: { icon: 'i-person-plus', title: 'Meet a new Character',   run: "quickCreate('characters')" },
     mark:         { icon: 'i-mark',        title: 'Take a Mark',            run: "quickCreate('marks')" },
     loseMark:     { icon: 'i-mark',        title: 'Lose a Mark',            run: 'promptLoseMark()',          picker: true },
-    memory:       { icon: 'i-flame',       title: 'Change your Memories',   run: 'promptMemoryOps()',         picker: true }
+    memory:       { icon: 'i-flame',       title: 'Change your Memories',   run: 'promptMemoryOps()',         picker: true },
+    toImmortal:   { icon: 'i-character',   title: 'A mortal becomes immortal', run: "showTraitPicker('toimmortal')", picker: true },
+    charToResource: { icon: 'i-resource',  title: 'A Character becomes a Resource', run: "showTraitPicker('chartores')", picker: true },
+    editMemory:   { icon: 'i-quill',       title: 'Rewrite a Memory',       run: "showTraitPicker('editmem')",  picker: true },
+    editTrait:    { icon: 'i-quill',       title: 'Rewrite a trait',        run: "showTraitPicker('edittrait')", picker: true },
+    gainSlot:     { icon: 'i-flame',       title: 'Gain a Memory slot',     run: 'gainMemorySlot()' },
+    rename:       { icon: 'i-quill',       title: 'Take a new name',        run: 'editName(true)' },
+    dreamland:    { icon: 'i-moon',        title: 'Abandon this Earth (optional)', run: 'abandonEarth()', picker: true }
 };
 
 // Losses go on the Do beat (#stepCards), creations on the Gain beat (#gainCards).
@@ -3590,7 +3715,8 @@ function fillStepCards(boxId, acts) {
 }
 
 // A pick inside a picker completes the matching step card.
-var PICKER_STEP = { skills: 'check', resources: 'lose', characters: 'kill', loseskills: 'loseSkill', losemarks: 'loseMark', memoryops: 'memory' };
+var PICKER_STEP = { skills: 'check', resources: 'lose', characters: 'kill', loseskills: 'loseSkill', losemarks: 'loseMark', memoryops: 'memory',
+    toimmortal: 'toImmortal', chartores: 'charToResource', editmem: 'editMemory', edittrait: 'editTrait', dreamland: 'dreamland' };
 function autoMarkStep(kind) {
     var a = PICKER_STEP[kind];
     if (!a || !state.turn || (state.turn.stage !== 'obey' && !isCompact())) return;
@@ -3658,8 +3784,16 @@ function renderKeep() {
         return m.memState !== 'starred' || state.diary.length < state.maxDiary;
     });
     if (!canKeep) html += '<button class="link-btn" onclick="finishNight()">No Memory can hold it — end the night</button>';
+    var flags = TYOV.promptFlags(state.display.promptText);
+    // 43c: "Write this forgotten Experience into your Memory or directly into a Diary."
+    if (flags.diaryKeep && state.diary.length < state.maxDiary && diaryUsable()) {
+        html += '<div class="vessel-wrap"><button class="vessel vessel-new" onclick="keepInDiary()"><span class="v-plus">+</span><span class="v-theme">New Diary entry</span></button></div>';
+    }
+    // 24b, 37a, 43b, 54b: "Do not create an Experience about this."
+    if (flags.noExperience) html += '<button class="btn-strike" onclick="finishNight()">This Prompt says: no Experience — end the night</button>';
     shelf.innerHTML = html;
-    setText('keepNote', showRoom ? 'To make room: send a Memory to the Diary, or forget it forever.' : '');
+    setText('keepNote', flags.noExperience ? 'This Prompt creates no Experience. Your words stay in the Chronicle only.'
+        : showRoom ? 'To make room: send a Memory to the Diary, or forget it forever.' : '');
 }
 var keepRoomMode = false;
 
@@ -3692,6 +3826,26 @@ function keepInNew() {
     showTab('character');
     openMemorySheet('memories', m.id);
     toast('A new Memory. Give it a Theme — a few words.', 'info');
+}
+
+function diaryUsable() {
+    var d = state.resources.filter(function (r) { return r.isDiary; })[0];
+    return !d || !d.lost;
+}
+function keepInDiary() {
+    var text = val('promptJournal').trim();
+    if (!text || state.diary.length >= state.maxDiary || !diaryUsable()) return;
+    pushUndo();
+    var m = newMemory('', text);
+    state.diary.push(m);
+    if (typeof ensureDiaryResource === 'function') ensureDiaryResource();
+    renderMemoryList('diary');
+    updateDiaryCount();
+    cue('keep');
+    finishNight();
+    showTab('character');
+    openMemorySheet('diary', m.id);
+    toast('Written into your Diary. Give it a Theme.', 'info');
 }
 
 // Make room at the cap: the two legal ways out.

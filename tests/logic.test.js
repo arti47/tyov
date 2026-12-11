@@ -578,3 +578,33 @@ test('SYMA audit: Set/Lose Skulls, Make-into Relationship, Erase a Relationship'
     assert.strictEqual(fx('Lose a Skull and Check the Coffin.').removeSkulls, 1);
     assert.strictEqual(fx('Erase a Relationship; they never existed.').eraseRel, true);
 });
+
+test('TYOV audit: every Prompt entry asks for the right steps', () => {
+    const { promptActions, promptFlags, normalizeState } = require('../logic.js');
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'data.js'), 'utf8') + ';module.exports=promptDB;';
+    const m = { exports: {} };
+    new Function('module', src)(m);
+    const db = m.exports;
+    const acts = (k) => promptActions(db[parseInt(k, 10)][k.slice(-1)]);
+    const want = {
+        '1b': ['toImmortal'], '4c': ['toImmortal'], '26a': ['toImmortal'], '3c': ['charToResource'],
+        '7b': ['newCharacter', 'mark'], '13a': ['newResource'], '14b': ['newSkill'], '15c': ['lose', 'mark'],
+        '17a': ['kill'], '17c': ['kill'], '23b': ['lose'], '27c': ['kill'], '32b': ['newCharacter'],
+        '42b': ['newSkill'], '46b': ['newSkill', 'rename'], '46c': ['lose'], '48c': ['dreamland', 'newResource'],
+        '50a': ['newSkill'], '52a': ['gainSlot'], '53c': ['mark'], '55b': ['memory'], '65a': ['newResource'],
+        '67a': ['newSkill'], '70b': ['loseSkill', 'editMemory'], '8c': ['rename'], '24a': ['rename'],
+        '11c': ['editMemory'], '24b': ['editMemory'], '39a': ['editMemory'], '51a': ['editMemory'],
+        '2c': ['editTrait'], '37c': ['editTrait'], '62a': ['editTrait']
+    };
+    for (const k of Object.keys(want)) for (const a of want[k]) assert.ok(acts(k).includes(a), k + ' → ' + a);
+    const not = {
+        '1c': ['kill'], '10a': ['kill'], '48a': ['kill'], '26a': ['newCharacter', 'kill'], '8a': ['newResource'],
+        '39a': ['memory'], '51a': ['memory'], '52a': ['memory'], '71c': ['newCharacter'], '73a': ['kill'], '31c': ['editMemory']
+    };
+    for (const k of Object.keys(not)) for (const a of not[k]) assert.ok(!acts(k).includes(a), k + ' ✗ ' + a);
+    for (const k of ['24b', '37a', '43b', '54b']) assert.ok(promptFlags(db[parseInt(k, 10)][k.slice(-1)]).noExperience, k);
+    assert.ok(promptFlags(db[43].c).diaryKeep);
+    assert.ok(!promptFlags(db[1].a).noExperience);
+    assert.strictEqual(normalizeState({ nextPrompt: 10 }).nextPrompt, 10);
+    assert.strictEqual(normalizeState({ nextPrompt: 99 }).nextPrompt, 0);
+});

@@ -305,23 +305,35 @@
     // decides). Keys: check, loseSkill, lose, kill, allMortals, newSkill,
     // newResource, newCharacter, mark, loseMark, memory. Patterns follow the
     // rulebook's phrasing.
+    var TO_IMMORTAL = /\b(?:convert|change)s?\b[^.]{0,30}\bmortal character into\b[^.]*\bimmortal\b|\bcreate an immortal character from an existing mortal\b/i;
+    var TO_IMMORTAL_SENT = /[^.]*\bcreate an immortal character from an existing mortal[^.]*\.?/gi;
     var PROMPT_ACTIONS = [
         ['allMortals', /strike ?out all mortal characters|all mortal characters (?:die|are struck)/i],
         // "check a Skill", "check three Skills", and "uncheck a Skill" — the
         // Check picker toggles both ways.
         ['check', /\b(?:un)?check(?:ing)? (?:a|an|one|two|three|another|any|\d+)?\s*(?:\w+\s)?skills?\b/i],
-        ['loseSkill', /\blose (?:a|an|one|two|three|any)?\s*(?:(?:un)?checked\s|or\s)*skills?\b/i],
-        // losing/discarding/trading a Resource, or regaining a lost one (the same
-        // picker restores)
-        ['lose', /\b(?:lose|destroy|strike ?out|discard|throw away|trade|convert|recover) (?:a|an|one|two|three|any|your)?\s*(?:\w+\s){0,4}resources?\b|\bregain\b[^.]{0,20}\bresource\b|\b(?:lose|throw away|destroy) your diary\b/i],
+        ['loseSkill', /\blose (?:a|an|one|two|three|any)?\s*(?:(?:un)?checked\s|or\s|[\w-]+\s){0,3}skills?\b/i],
+        // losing/discarding/trading/spending a Resource, or regaining a lost
+        // one (the same picker restores)
+        ['lose', /\b(?:lose|destroy|strike ?out|discard|throw away|trade|convert|recover|reclaim|giv(?:e|ing) up|spend) (?:a|an|one|two|three|any|your)?\s*(?:\w+\s){0,4}resources?\b|\bregain\b[^.]{0,20}\bresource\b|\b(?:lose|throw away|destroy) your diary\b|\bwhat resource do you lose\b|\bbribe\b[^.]{0,30}\bresources\b/i],
         // killing a Character, or bringing a dead one back (the picker revives)
-        ['kill', /\b(?:kill|murder|destroy) (?:a|an|one|any|the|your)?\s*(?:\w+\s){0,2}characters?\b|\bkill a mortal\b|\bstrike ?out (?:a|one|any|the)\s*(?:\w+\s){0,2}characters?\b|\bcharacter (?:is|are) killed\b|\b(?:has|have) died\b|\bcharacter dies\b|\bbring back\b[^.]{0,40}\bcharacter\b/i],
-        ['newSkill', /\b(?:create|gain|take|learn|add)\b[^.]{0,25}\bskill\b/i],
-        ['newResource', /\b(?:create|gain|add|acquire)\b[^.]{0,25}\bresources?\b/i],
-        ['newCharacter', /\bcreate\b[^.]{0,30}\bcharacters?\b|\bcreate (?:a |an )?(?:new )?(?:mortal|immortal)\b/i],
-        ['mark', /\b(?:gain|create|take|receive) (?:a |another |the )?mark\b/i],
+        ['kill', /\b(?:kill|murder|destroy|remove) (?:a|an|one|any|the|your)?\s*(?:\w+\s){0,3}characters?\b|\bkill a mortal\b|\bstrike ?out (?:a|one|any|the)\b\s*(?:\w+\s){0,2}characters?\b|\bcharacter (?:is|are) killed\b|\b(?:has|have) died\b|\bcharacter dies\b|\bbring back\b[^.]{0,40}\bcharacter\b|\bby killing\b|\b(?:love|character|suffers and) dies\b|\bdie a terrible death\b|\bor destroy them\b/i],
+        // a mortal becomes an immortal (1b, 4c, 26a)
+        ['toImmortal', TO_IMMORTAL],
+        ['charToResource', /\bchange the character (?:in)?to a resource\b/i],
+        ['newSkill', /\b(?:create|gain|take|learn|add|develop|make|choose)\b(?:(?!\bresources?\b)[^.]){0,40}?\bskill\b|\b(?:gain|create) (?:a|one) resource,? (?:or )?skill\b|\bto a new skill\b|\bteach you a skill\b/i],
+        ['newResource', /\b(?:create|gain|add|acquire|take)\b(?:(?!\blose\b)[^.]){0,40}?\bresources?\b|\bto a new resource\b|\bfor two (?:\w+\s)?resources\b/i],
+        ['newCharacter', /\bcreate\b(?:(?!\bexperience\b)[^.]){0,30}?\b(?:characters?|mortals?|immortals?)\b/i],
+        ['mark', /\b(?:gain|create|take|receive)\b[^.]{0,25}?\bmark\b/i],
         ['loseMark', /\b(?:remove|lose|erase) (?:a|one|any|your)?\s*mark\b/i],
-        ['memory', /\bmemory slot\b|\b(?:strike ?out|lose|forget|erase|regain) (?:a|an|one|two|three|any|your)?\s*(?:\w+\s){0,4}memor(?:y|ies)\b|\bbased on (?:a|an|one)?\s*(?:\w+\s)?memory\b|\bconvert a memory\b/i]
+        ['memory', /\blose a memory slot\b|\b(?:strike ?out|lose|forget|erase|regain) (?:a|an|one|two|three|any|your)?\s*(?:(?!(?:nouns?|verbs?|experiences?|sentences?)\b)\w+\s){0,4}memor(?:y|ies)\b|\bbased on (?:a|an|one)?\s*(?:\w+\s)?memory\b|\bconvert(?:ing)? (?:a|an|one)?\s*(?:\w+\s)?memory\b|\b(?:gain|get) back\b[^.]{0,20}\bmemory\b/i],
+        // rewriting the words of a Memory (or starring it): opens its sheet
+        ['editMemory', /\b(?:change|modify|swap|draw a star)\b[^.?!]{0,40}\bmemor(?:y|ies)\b|\bmemory and modify\b|\berase the first sentence\b|\b(?:nouns|verbs)\b[^.]{0,40}\bmemor|\bswap two verbs\b|\bexperience from a memory\b/i],
+        // rewriting a trait in place
+        ['editTrait', /\bdegrade a resource\b|\brewrite any (?:un)?checked skill\b|\bbreak a resource\b|\bchange one (?:checked or unchecked )?skill\b|\bmake an enemy character into a friend\b|\breplace an existing mark\b/i],
+        ['gainSlot', /\b(?:create|gain) an? (?:additional |extra |new )?memory slot\b/i],
+        ['rename', /\bnew name\b/i],
+        ['dreamland', /\babandon this earth\b/i]
     ];
 
     // "Create a mortal if none are available" / "If you have no living
@@ -336,11 +348,26 @@
         PROMPT_ACTIONS.forEach(function (pa) {
             if (pa[1].test(t)) out.push(pa[0]);
         });
-        if (out.indexOf('kill') !== -1 && out.indexOf('newCharacter') !== -1) {
-            var rx = PROMPT_ACTIONS.filter(function (pa) { return pa[0] === 'newCharacter'; })[0][1];
-            if (!rx.test(t.replace(CONDITIONAL_CREATE, ''))) out.splice(out.indexOf('newCharacter'), 1);
-        }
+        var ncRx = PROMPT_ACTIONS.filter(function (pa) { return pa[0] === 'newCharacter'; })[0][1];
+        function drop(a) { var i = out.indexOf(a); if (i !== -1) out.splice(i, 1); }
+        if (out.indexOf('kill') !== -1 && out.indexOf('newCharacter') !== -1 &&
+            !ncRx.test(t.replace(CONDITIONAL_CREATE, ''))) drop('newCharacter');
+        // "Create an immortal Character from an existing mortal" is a conversion.
+        if (out.indexOf('toImmortal') !== -1 && !ncRx.test(t.replace(TO_IMMORTAL_SENT, ''))) drop('newCharacter');
+        // "Strikeout all mortal Characters" is its own step, not a single kill.
+        if (out.indexOf('allMortals') !== -1 && !/\bkill\b/i.test(t.replace(/[^.]*\bstrike ?out all mortal[^.]*\.?/gi, ''))) drop('kill');
         return out;
+    }
+
+    // Things a Prompt says about the night that are not steps.
+    //   noExperience — "Do not create an Experience about this" (24b, 37a, 43b, 54b)
+    //   diaryKeep    — the Experience may go "directly into a Diary" (43c)
+    function promptFlags(text) {
+        var t = String(text || '');
+        return {
+            noExperience: /\bdo not create (?:a new |an |a )?experience\b/i.test(t),
+            diaryKeep: /\bdirectly into a diary\b/i.test(t)
+        };
     }
 
     // The Night sky ages with the story: four eras across the 80 Prompts.
@@ -478,6 +505,9 @@
         s.display = Object.assign(defaultState().display, s.display || {});
         // Use the SAVED turn (not defaultState's), so pre-ritual saves resume at the Prompt.
         s.turn = normTurn(d && d.turn, s.currentPrompt);
+        // 48c's "return to Prompt 10": the next move goes there instead of a roll.
+        var np = parseInt(s.nextPrompt, 10);
+        s.nextPrompt = np >= 1 && np <= 80 ? np : 0;
         return s;
     }
 
@@ -490,7 +520,7 @@
     // loss is part of the story); gain = what it creates "to reflect this"
     // (named after writing, from the answer).
     var STAGES = ['roll', 'reveal', 'obey', 'write', 'gain', 'remember'];
-    var GAIN_ACTIONS = ['newSkill', 'newResource', 'newCharacter', 'mark'];
+    var GAIN_ACTIONS = ['newSkill', 'newResource', 'newCharacter', 'mark', 'gainSlot'];
 
     // Split promptActions() keys into the two beats.
     function splitActions(actions) {
@@ -817,6 +847,7 @@
         promptActions: promptActions,
         STAGES: STAGES,
         GAIN_ACTIONS: GAIN_ACTIONS,
+        promptFlags: promptFlags,
         splitActions: splitActions,
         promptVignette: promptVignette,
         eraFor: eraFor,
