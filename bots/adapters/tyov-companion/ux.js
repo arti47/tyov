@@ -1,0 +1,144 @@
+/* Thousand Year Old Vampire — UX bots (npx play-bots ux): what a newcomer does, step by step,
+   by visible label. The play-bots personas play these and report where people get stuck.
+   Every task starts on a fresh device (first launch): the four welcome cards, the game chooser,
+   then the vampire-making cards. Budgets are for a newcomer; personas scale them. */
+
+// First launch: read the welcome cards, choose the game, roll a whole vampire.
+async function welcome(u) {
+  for (let i = 0; i < 6 && await u.sees("Next"); i++) await u.tap("Next");
+  await u.tap("Make my vampire");
+}
+async function newVampire(u) {
+  await welcome(u);
+  await u.tap("Thousand Year Old Vampire");
+  await u.tap("Surprise me");
+  await u.tap("Begin");
+  await u.wait(3000);                                      // the first night opens after the setup closes
+  if (await u.sees("Got it")) await u.tap("Got it");       // the step tip
+}
+// One night, from the Roll to the Keep. The Prompt is random, so follow what the screen offers.
+async function night(u, words = "I bury the letter under the chapel floor.") {
+  await u.tap("Roll", { result: true });
+  if (await u.sees("Got it")) await u.tap("Got it");
+  await u.tap("Continue", { why: "After reading the Prompt, a newcomer looks for a way on" });
+  // Do: the Prompt may ask for losses first (step cards); a newcomer just carries on.
+  for (let i = 0; i < 2 && await u.sees("Continue"); i++) { if (await u.sees("Got it")) await u.tap("Got it"); await u.tap("Continue"); }
+  if (await u.sees("Got it")) await u.tap("Got it");
+  await u.type("Answer the Prompt", words);
+  if (await u.sees("Next →")) { await u.tap("Next →"); if (await u.sees("Got it")) await u.tap("Got it"); }
+  await u.tap("Keep it");
+  if (await u.sees("Got it")) await u.tap("Got it");
+  // Keep: put the answer into a Memory with room (a new vampire's five Memories each hold one Experience).
+  await u.tap({ css: "#keepShelf .vessel.is-open", label: "a Memory with room" });
+}
+
+module.exports = {
+  firstLaunch: true,
+  tasks: [
+    { id: "make-vampire", goal: "Open the app for the first time and get a vampire", budget: { taps: 9, seconds: 45 },
+      async run(u) {
+        await newVampire(u);
+        await u.expect("Roll", "The first night is ready to roll");
+      } },
+    { id: "first-roll", goal: "Make your first roll and read your Prompt", budget: { taps: 12, seconds: 50 },
+      async run(u) {
+        await newVampire(u);
+        await u.tap("Roll", { result: true });
+        await u.expect("#promptTextDisplay", "The Prompt shows after the roll");
+        await u.tap("Continue", { why: "After reading the Prompt, a newcomer looks for a way on" });
+      } },
+    { id: "first-night", goal: "Play a whole night: roll, answer the Prompt, keep it as a Memory", budget: { taps: 20, seconds: 90 },
+      async run(u) {
+        await newVampire(u);
+        await night(u);
+        await u.expect("Roll", "The night ends and the next one can be rolled");
+      } },
+    { id: "read-chronicle", goal: "After a night, read it back in the Chronicle", budget: { taps: 22, seconds: 100 },
+      async run(u) {
+        await newVampire(u);
+        await night(u);
+        await u.tap("Chronicle");
+        await u.expect("Night 1", "The Chronicle lists the night just played");
+      } },
+    { id: "see-memories", goal: "Look at your vampire's Memories", budget: { taps: 11, seconds: 45 },
+      async run(u) {
+        await newVampire(u);
+        await u.tap("Vampire");
+        await u.tap("Memories");
+        await u.expect("#memoriesContainer .vessel", "The Memories show");
+      } },
+    { id: "look-up-word", goal: "Find out what an Experience is", budget: { taps: 12, seconds: 45 },
+      async run(u) {
+        await newVampire(u);
+        await u.tap("Menu");
+        await u.tap("What the words mean", { help: true });
+        await u.expect("Experience", "The word list explains Experience");
+      } },
+    { id: "other-game", goal: "Start the other game, So You’ve Met…, and make a first roll", budget: { taps: 10, seconds: 50 },
+      async run(u) {
+        await welcome(u);
+        await u.tap("So You’ve Met");
+        await u.tap("Surprise me");
+        await u.tap("Begin");
+        await u.wait(1500);
+        await u.tap("Roll", { result: true });
+        await u.expect("#symaPromptText", "The Prompt shows after the roll");
+      } },
+  ],
+  // Game words a newcomer won't know, and what to say instead.
+  jargon: [
+    { word: "Prompt", plain: "tonight's question from the book" },
+    { word: "Experience", plain: "one sentence of your vampire's story" },
+    { word: "Memory", plain: "a group of up to three Experiences" },
+    { word: "Diary", plain: "a book that keeps Memories you'd otherwise forget" },
+    { word: "Skill", plain: "something your vampire can do" },
+    { word: "Resource", plain: "something your vampire owns or can use" },
+    { word: "Mark", plain: "a visible sign of being a vampire" },
+    { word: "Character", plain: "a person in your vampire's life" },
+    { word: "Immortal", plain: "someone who never dies of age" },
+    { word: "Mortal", plain: "an ordinary, ageing person" },
+    { word: "checked", plain: "used up (a Skill)" },
+    { word: "Strike out", plain: "cross off — lost for good" },
+    { word: "Boxed Experience", plain: "one moment kept forever, outside the Memories" },
+    { word: "d10", plain: "a ten-sided die" }, { word: "d6", plain: "a six-sided die" },
+    { word: "Skulls", plain: "danger points (So You’ve Met…)" },
+    { word: "Coffin", plain: "the hidden dice that decide if your story ends (So You’ve Met…)" },
+    { word: "Arc", plain: "one strand of your mortal's life (So You’ve Met…)" },
+  ],
+  explained: ".section-help, .tier-explain, .tour-tip, .coach-line, .glossary, .step-help, .welcome-content",
+  result: "#promptCard, #symaNight [data-stage=read] .prompt-card",
+  nav: "nav.tabs",
+  help: ".help-dot, [onclick^=openGlossary], [onclick^=openHelpMenu]",
+  dialog: "[role=dialog], .trait-picker",
+  screen: "body",
+  // Screen name: the open dialog, else the tab plus the Night beat or the Vampire room.
+  route: "() => { const d = [...document.querySelectorAll('[role=dialog]')].filter((e) => e.getClientRects().length && !e.hidden && getComputedStyle(e).display !== 'none').pop(); if (d) return (d.getAttribute('aria-label') || (document.getElementById(d.getAttribute('aria-labelledby')) || {}).textContent || d.id || 'dialog').trim().slice(0, 40); const t = (document.querySelector('nav.tabs .active') || {}).textContent || 'start'; const n = document.querySelector('.night:not([hidden])[data-stage]'); const room = document.querySelector('.v-room:not([hidden]) h2'); return t.trim() + (/night/i.test(t) && n ? ' · ' + n.dataset.stage : room && /vampire/i.test(t) ? ' · ' + room.textContent.trim().split(/\\s/)[0] : ''); }",
+  // The persona's level: a veteran has already seen the step tips.
+  level: (lvl) => lvl === "veteran" ? `(() => { try { localStorage.setItem("tyov_tour_seen", JSON.stringify(["roll","reveal","obey","write","gain","remember"])); } catch (_) {} })();` : "",
+  // A mistake: lose a Skill by accident on its card. The sheet then offers Restore (and ⋯ → Undo).
+  undo: [{ id: "lose-skill", what: "Lose a Skill by mistake",
+    async mistake(u) {
+      for (let i = 0; i < 6 && await u.sees("Next"); i++) await u.tap("Next");
+      for (const t of ["Make my vampire", "Thousand Year Old Vampire", "Surprise me", "Begin"]) await u.tap(t);
+      await u.wait(3000);
+      if (await u.sees("Got it")) await u.tap("Got it");
+      await u.tap("Vampire"); await u.tap("Skills");
+      await u.eval(() => { const c = document.querySelector("[data-room=skills] .trait-card, [data-room=skills] [onclick^=openTraitSheet]"); if (c) c.click(); });
+      await u.wait(300); await u.tap("Lose"); await u.wait(300);
+    }, undo: ["Restore", "Undo"] }],
+  update: { sw: "sw.js", prompt: "#updateToast" },
+  screens: ["Night", "Vampire", "Chronicle", "Which story?", "Vampire creation"],
+  ends: [],
+  quiz: [
+    { q: "How many Memories can your vampire hold at once?", answer: "() => String(state.maxMemories)" },
+    { q: "Which Prompt is your vampire on right now?", answer: "() => String(state.currentPrompt)" },
+    { q: "What happens to a Memory when there's no room for a new one?", answer: "() => 'it goes into the Diary or is forgotten'" },
+  ],
+  strangerGoals: [
+    "Make a vampire and play your first night",
+    "Play three nights and keep each answer as a Memory",
+    "Find out what the Diary is for",
+    "Read back what you have written",
+  ],
+  accept: [],
+};

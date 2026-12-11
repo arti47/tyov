@@ -7,3 +7,7 @@ node_modules/
 
 # Local QA scratch files
 _qa_*.html
+# play-bots
+bots/reports/
+bots/.drive/
+bots/.ux-drive/
