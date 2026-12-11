@@ -333,7 +333,8 @@
         ['editTrait', /\bdegrade a resource\b|\brewrite any (?:un)?checked skill\b|\bbreak a resource\b|\bchange one (?:checked or unchecked )?skill\b|\bmake an enemy character into a friend\b|\breplace an existing mark\b/i],
         ['gainSlot', /\b(?:create|gain) an? (?:additional |extra |new )?memory slot\b/i],
         ['rename', /\bnew name\b/i],
-        ['dreamland', /\babandon this earth\b/i]
+        ['dreamland', /\babandon this earth\b/i],
+        ['unaging', /\bis un-?aging\b/i]
     ];
 
     // "Create a mortal if none are available" / "If you have no living
@@ -485,6 +486,7 @@
         s.resources = (s.resources || []).map(function (x) {
             var r = { id: x.id || genId(), text: x.text || '', lost: !!x.lost };
             if (x.isDiary) r.isDiary = true; // the auto-managed Diary Resource (A6)
+            if (x.loseFirst) r.loseFirst = true; // 10b: lost first to an immortal
             return r;
         });
         s.marks = (s.marks || []).map(function (x) {
@@ -496,7 +498,8 @@
                 text: x.text || '',
                 type: x.type === 'Immortal' ? 'Immortal' : 'Mortal',
                 doom: x.doom || 0,
-                lost: !!x.lost
+                lost: !!x.lost,
+                unaging: !!x.unaging // 51c: still mortal, never dies of old age
             };
         });
         s.memories = (s.memories || []).map(normMem);

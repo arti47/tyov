@@ -608,3 +608,12 @@ test('TYOV audit: every Prompt entry asks for the right steps', () => {
     assert.strictEqual(normalizeState({ nextPrompt: 10 }).nextPrompt, 10);
     assert.strictEqual(normalizeState({ nextPrompt: 99 }).nextPrompt, 0);
 });
+
+test('TYOV: 51c un-aging mortals and 10b lose-first Resources', () => {
+    const { promptActions, normalizeState } = require('../logic.js');
+    assert.ok(promptActions('A mortal Character for whom you hold great affection is un-aging.').includes('unaging'));
+    const s = normalizeState({ characters: [{ text: 'A', unaging: true }], resources: [{ text: 'B', loseFirst: true }, { text: 'C' }] });
+    assert.strictEqual(s.characters[0].unaging, true);
+    assert.strictEqual(s.resources[0].loseFirst, true);
+    assert.ok(!('loseFirst' in s.resources[1]));
+});

@@ -1426,7 +1426,7 @@ function tickRollCounters() {
 }
 
 function showAgeNudgeIfDue() {
-    var activeMortals = state.characters.filter(function (c) { return c.type === 'Mortal' && !c.lost; }).length;
+    var activeMortals = state.characters.filter(function (c) { return c.type === 'Mortal' && !c.lost && !c.unaging; }).length;
     toggleNote('ageNudge', (state.rollsSinceOldAge || 0) >= 5 && activeMortals > 0 && !state.gameOver);
 }
 function dismissAgeNudge() {
@@ -1654,6 +1654,7 @@ function showTraitPicker(kind, anchorBtn) {
         : kind === 'loseskills' ? 'Lose a Skill'
         : kind === 'losemarks' ? 'Lose a Mark'
         : kind === 'toimmortal' ? 'A mortal becomes immortal'
+        : kind === 'unaging' ? 'A mortal stops aging'
         : kind === 'chartores' ? 'A Character becomes a Resource'
         : kind === 'editmem' ? 'Rewrite a Memory'
         : kind === 'edittrait' ? 'Rewrite a trait' : 'Lose a Resource');
@@ -1713,6 +1714,13 @@ function traitPickerHTML(kind) {
         body = cands.length
             ? cands.map(function (c) { return traitPickerRow(kind, c.id, c.text, false, '', c.type); }).join('')
             : '<p class="tp-empty">No ' + (toImm ? 'living mortals' : 'living Characters') + '.</p>';
+    } else if (kind === 'unaging') {
+        title = 'A mortal stops aging';
+        hint = 'Tap the mortal who no longer ages. They stay mortal but never die of old age.';
+        var mort = state.characters.filter(function (c) { return !c.lost && c.type === 'Mortal'; });
+        body = mort.length
+            ? mort.map(function (c) { return traitPickerRow(kind, c.id, c.text, c.unaging, '\u221e'); }).join('')
+            : '<p class="tp-empty">No living mortals.</p>';
     } else if (kind === 'editmem') {
         title = 'Rewrite a Memory';
         hint = 'Tap a Memory to open it and change its words.';
@@ -1735,8 +1743,12 @@ function traitPickerHTML(kind) {
         title = 'Lose a Resource';
         hint = 'Tap to lose — or restore — a Resource.';
         // All Resources (incl. the Diary) — lost ones stay listed for restore.
-        body = state.resources.length
-            ? state.resources.map(function (r) { return traitPickerRow('resources', r.id, r.text, r.lost, '✗'); }).join('')
+        // 10b: a Resource marked "lose first" heads the list (rule: it goes
+        // first when an immortal Character takes your Resources).
+        var res = state.resources.slice().sort(function (a, b) { return (b.loseFirst && !b.lost ? 1 : 0) - (a.loseFirst && !a.lost ? 1 : 0); });
+        if (res.some(function (r) { return r.loseFirst && !r.lost; })) hint += ' If an immortal Character takes them, lose the one marked “first” before any other.';
+        body = res.length
+            ? res.map(function (r) { return traitPickerRow('resources', r.id, r.text, r.lost, '✗', r.loseFirst ? 'first' : ''); }).join('')
             : '<p class="tp-empty">No Resources.</p>';
     }
     return '<div class="tp-head"><strong>' + title + '</strong>' +
@@ -1770,6 +1782,14 @@ function pickTrait(kind, id) {
         autoMarkStep(kind);
         if (kind === 'editmem') openMemorySheet(parts[0], parts[1]);
         else openTraitSheet(parts[0], parts[1]);
+        return;
+    }
+    if (kind === 'unaging') {
+        var u = findEntity('characters', id);
+        if (!u) return;
+        closeTraitPicker();
+        setUnaging(id, !u.unaging);
+        autoMarkStep(kind);
         return;
     }
     if (kind === 'toimmortal' || kind === 'chartores') {
@@ -1983,6 +2003,15 @@ function setCharacterType(id, type) {
     if (e) { pushUndo(); e.type = type === 'Immortal' ? 'Immortal' : 'Mortal'; renderCharacters(); showAgeNudgeIfDue(); persist(); }
 }
 
+function setUnaging(id, on) {
+    var e = findEntity('characters', id);
+    if (e) { pushUndo(); e.unaging = !!on; renderCharacters(); showAgeNudgeIfDue(); persist(); }
+}
+function setLoseFirst(id, on) {
+    var e = findEntity('resources', id);
+    if (e) { pushUndo(); e.loseFirst = !!on; renderResources(); persist(); }
+}
+
 function addDoom(id) {
     var e = findEntity('characters', id);
     if (e) { pushUndo(); e.doom++; renderCharacters(); persist(); }
@@ -2023,12 +2052,14 @@ function addMark(v) {
 function killAllMortals() {
     showConfirm({
         title: 'Pass a century?',
-        message: 'Every living mortal Character will be struck out (they have died of old age).',
+        message: 'Every living mortal Character will be struck out (they have died of old age).' +
+            (state.characters.some(function (c) { return c.unaging && c.type === 'Mortal' && !c.lost; })
+                ? ' Un-aging mortals are spared — they never die of old age.' : ''),
         confirmLabel: 'Pass a Century',
         onConfirm: function () {
             pushUndo();
             state.characters.forEach(function (c) {
-                if (c.type === 'Mortal' && !c.lost) c.lost = true;
+                if (c.type === 'Mortal' && !c.lost && !c.unaging) c.lost = true;
             });
             state.rollsSinceOldAge = 0;
             toggleNote('ageNudge', false);
@@ -2947,7 +2978,12 @@ function quickCreate(list) {
     cue('gain');
     // addSkill/addResource/addCharacter/addMark each push their own undo step.
     if (list === 'skills') addSkill('');
-    else if (list === 'resources') addResource('');
+    else if (list === 'resources') {
+        addResource('');
+        // 10b: "You must lose this item first if you lose Resources in an
+        // encounter with an immortal Character."
+        if (/\bmust lose this item first\b/i.test(state.display.promptText || '')) { state.resources[state.resources.length - 1].loseFirst = true; persist(); }
+    }
     else if (list === 'characters') {
         // "Create a new immortal Character" → start it as an Immortal.
         var immortal = /\bcreate\b[^.]{0,25}\bimmortal\b/i.test(state.display.promptText || '');
@@ -3362,7 +3398,9 @@ function traitCardHtml(list, e) {
             for (var i = 0; i < e.doom; i++) pips += '<span class="doom-pip"></span>';
             badges += '<span class="doom-dots" title="Doom dots">' + pips + '</span>';
         }
+        if (e.unaging && e.type === 'Mortal') badges += '<span class="t-badge">un-aging</span>';
     }
+    if (list === 'resources' && e.loseFirst) badges += '<span class="t-badge">lose first</span>';
     var cls = 't-card t-' + list + (e.lost ? ' strikethrough' : '') + (list === 'skills' && e.checked ? ' is-checked' : '');
     return '<li class="' + cls + '" data-stamp="' + meta.stamp + '">' +
         '<button type="button" class="t-card-btn" onclick="openTraitSheet(\'' + list + '\',\'' + e.id + '\')" ' +
@@ -3442,11 +3480,17 @@ function renderTraitSheet() {
     if (list === 'characters') {
         var other = e.type === 'Mortal' ? 'Immortal' : 'Mortal';
         actions += '<button class="btn-strike" onclick="setCharacterType(\'' + id + '\',\'' + other + '\')">Make ' + other + '</button>';
+        if (e.type === 'Mortal') actions += '<button class="btn-strike" onclick="setUnaging(\'' + id + '\',' + !e.unaging + ')">' + (e.unaging ? 'Ages again' : 'Un-aging') + '</button>';
         if (e.type === 'Mortal') actions += '<button class="btn-strike" title="Doom dots (Appendix Prompt 98): each dot halves this mortal’s remaining lifespan." onclick="addDoom(\'' + id + '\')">+ Doom dot</button>';
     }
     var loseLabel = e.lost ? 'Restore' : (list === 'characters' ? 'Kill' : 'Lose');
     actions += '<button class="btn-strike' + (e.lost ? '' : ' danger-text') + '" onclick="toggleLoseEntity(\'' + list + '\',\'' + id + '\')">' + loseLabel + '</button>';
-    var note = e.isDiary ? '<p class="section-help is-open">This is your Diary. Lose it and every Memory inside is lost too.</p>' : '';
+    if (list === 'resources' && !e.isDiary) {
+        actions += '<button class="btn-strike" onclick="setLoseFirst(\'' + id + '\',' + !e.loseFirst + ')">' + (e.loseFirst ? 'Not lost first' : 'Lose first to immortals') + '</button>';
+    }
+    var note = e.isDiary ? '<p class="section-help is-open">This is your Diary. Lose it and every Memory inside is lost too.</p>'
+        : e.loseFirst ? '<p class="section-help is-open">If you lose Resources in an encounter with an immortal Character, lose this one first. (10b: if you still have it at any game-ending result, you may rewrite the ending as you like.)</p>'
+        : (list === 'characters' && e.unaging && e.type === 'Mortal') ? '<p class="section-help is-open">Still a mortal, but never dies of old age.</p>' : '';
     var lead = list === 'characters' ? sigilHtml(e) : '<svg class="ico sheet-ico" aria-hidden="true"><use href="#' + meta.icon + '"/></svg>';
     el('editSheetBody').innerHTML =
         '<div class="sheet-trait' + (e.lost ? ' is-lost' : '') + '">' + lead +
@@ -3686,6 +3730,7 @@ var STEP_CARDS = {
     editTrait:    { icon: 'i-quill',       title: 'Rewrite a trait',        run: "showTraitPicker('edittrait')", picker: true },
     gainSlot:     { icon: 'i-flame',       title: 'Gain a Memory slot',     run: 'gainMemorySlot()' },
     rename:       { icon: 'i-quill',       title: 'Take a new name',        run: 'editName(true)' },
+    unaging:      { icon: 'i-hourglass',   title: 'A mortal stops aging',   run: "showTraitPicker('unaging')", picker: true },
     dreamland:    { icon: 'i-moon',        title: 'Abandon this Earth (optional)', run: 'abandonEarth()', picker: true }
 };
 
@@ -3716,7 +3761,7 @@ function fillStepCards(boxId, acts) {
 
 // A pick inside a picker completes the matching step card.
 var PICKER_STEP = { skills: 'check', resources: 'lose', characters: 'kill', loseskills: 'loseSkill', losemarks: 'loseMark', memoryops: 'memory',
-    toimmortal: 'toImmortal', chartores: 'charToResource', editmem: 'editMemory', edittrait: 'editTrait', dreamland: 'dreamland' };
+    toimmortal: 'toImmortal', unaging: 'unaging', chartores: 'charToResource', editmem: 'editMemory', edittrait: 'editTrait', dreamland: 'dreamland' };
 function autoMarkStep(kind) {
     var a = PICKER_STEP[kind];
     if (!a || !state.turn || (state.turn.stage !== 'obey' && !isCompact())) return;
