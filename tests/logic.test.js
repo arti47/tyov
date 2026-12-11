@@ -662,3 +662,29 @@ test('Appendix One alternatives: text, choices, normalisation', () => {
     assert.deepStrictEqual(s.alts, { 1: { kind: 'start', id: 'B', visit: 1 }, 5: { kind: 'alt', id: '40' } });
     assert.deepStrictEqual(L.normalizeState(L.defaultState()).alts, {});
 });
+
+test('Appendix One step audit: ALT_FIXES keys, known steps, spot checks', () => {
+    const L = require('../logic.js');
+    const { tyovAlt, tyovAltStarts } = require('../data-alt.js');
+    const known = ['allMortals', 'check', 'loseSkill', 'lose', 'kill', 'newSkill', 'newResource', 'newCharacter', 'mark', 'loseMark', 'memory',
+        'toImmortal', 'charToResource', 'editMemory', 'editTrait', 'gainSlot', 'rename', 'dreamland', 'unaging'];
+    const texts = {};
+    tyovAlt.forEach(a => Object.keys(a.e).forEach(k => { texts[a.id + k] = a.e[k]; }));
+    tyovAltStarts.forEach(o => { texts['start' + o.n] = o.t; });
+    Object.keys(L.ALT_FIXES).forEach(k => assert.ok(texts[k], 'fix key ' + k + ' names an entry'));
+    Object.keys(texts).forEach(k => L.altActions(texts[k], k).forEach(a => assert.ok(known.includes(a), k + ': ' + a)));
+    const has = (k, want, not) => {
+        const got = L.altActions(texts[k], k);
+        (want || []).forEach(a => assert.ok(got.includes(a), k + ' wants ' + a + ' got ' + got));
+        (not || []).forEach(a => assert.ok(!got.includes(a), k + ' must not have ' + a));
+    };
+    has('37b', ['loseMark', 'editTrait', 'newCharacter'], ['mark']);
+    has('38a', ['toImmortal', 'allMortals']);
+    has('65b', ['kill', 'newResource'], ['newCharacter']);
+    has('77a', ['mark', 'newSkill'], ['lose']);
+    has('106b', ['newSkill', 'kill']);
+    has('startD', ['mark', 'allMortals']);
+    assert.strictEqual(L.altFlags(texts['46b'], '46b').noExperience, true);
+    assert.strictEqual(L.altFlags(texts['46a'], '46a').noExperience, false);
+    assert.deepStrictEqual(L.altActions('Check a Skill.', ''), L.promptActions('Check a Skill.'));
+});

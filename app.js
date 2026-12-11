@@ -1540,6 +1540,14 @@ function promptTextFor(num, visits) {
     var t = TYOV.altText((state.alts || {})[num], visits, altLists());
     return t || getPromptText(promptDB, num, visits);
 }
+// Tonight's Prompt's steps/flags: Appendix One swaps go through TYOV.ALT_FIXES.
+function altKey() {
+    var p = state.currentPrompt, v = state.promptVisits[p] || 1, pick = (state.alts || {})[p];
+    if (!pick || !TYOV.altText(pick, v, altLists())) return '';
+    return pick.kind === 'alt' ? pick.id + getTier(v) : pick.kind === 'start' ? 'start' + pick.id : '';
+}
+function curActions() { return TYOV.altActions(state.display.promptText, altKey()); }
+function curFlags() { return TYOV.altFlags(state.display.promptText, altKey()); }
 function altLabel(num, visits) {
     var pick = (state.alts || {})[num];
     if (!pick || !TYOV.altText(pick, visits, altLists())) return '';
@@ -2984,7 +2992,7 @@ function promptLoseMark() { showTraitPicker('losemarks', el('btnLoseMark')); }
 // Guided, never automatic: nothing changes until the player taps.
 function updatePromptSuggestions() {
     var active = (state.currentPrompt >= 1 && !state.gameOver)
-        ? TYOV.promptActions(state.display.promptText) : [];
+        ? curActions() : [];
     var nodes = document.querySelectorAll('[data-suggest]');
     for (var i = 0; i < nodes.length; i++) {
         var on = active.indexOf(nodes[i].getAttribute('data-suggest')) !== -1;
@@ -3824,7 +3832,7 @@ function renderMemorySheet() {
 
 function nightActions() {
     if (state.currentPrompt < 1 || state.gameOver) return [];
-    return TYOV.promptActions(state.display.promptText);
+    return curActions();
 }
 // { loss: [...], gain: [...] } — Do comes before Write, Gain after it.
 function nightSplit() { return TYOV.splitActions(nightActions()); }
@@ -4080,7 +4088,7 @@ function renderKeep() {
         return m.memState !== 'starred' || state.diary.length < state.maxDiary;
     });
     if (!canKeep) html += '<button class="link-btn" onclick="finishNight()">No Memory can hold it — end the night</button>';
-    var flags = TYOV.promptFlags(state.display.promptText);
+    var flags = curFlags();
     // 43c: "Write this forgotten Experience into your Memory or directly into a Diary."
     if (flags.diaryKeep && state.diary.length < state.maxDiary && diaryUsable()) {
         html += '<div class="vessel-wrap"><button class="vessel vessel-new" onclick="keepInDiary()"><span class="v-plus">+</span><span class="v-theme">New Diary entry</span></button></div>';
@@ -4324,7 +4332,7 @@ function renderPortrait() {
     setText('vSub', state.currentPrompt > 0
         ? TYOV.eraFor(state.currentPrompt).name + ' · ' + nights + (nights === 1 ? ' night' : ' nights') + ' remembered'
         : 'Before the first night');
-    var asked = (state.currentPrompt > 0 && !state.gameOver) ? TYOV.promptActions(state.display.promptText) : [];
+    var asked = (state.currentPrompt > 0 && !state.gameOver) ? curActions() : [];
     var mems = state.memories.filter(function (m) { return !m.lost; });
     var held = mems.filter(function (m) { return m.memState !== 'starred'; }).length;
     var alive = state.characters.filter(function (c) { return !c.lost; });

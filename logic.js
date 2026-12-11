@@ -405,6 +405,47 @@
         return out;
     }
 
+    // Appendix One entries the general reader gets wrong, checked one by one
+    // (keys: alternative id + tier, or "start" + letter). `add`/`drop` adjust
+    // the steps; `flags` override promptFlags.
+    var ALT_FIXES = {
+        '5c': { add: ['newCharacter'] }, '12c': { add: ['newSkill', 'newResource'] },
+        '15b': { add: ['newResource'] }, '17a': { add: ['mark', 'editTrait'] },
+        '26a': { drop: ['newResource'] }, '28a': { add: ['newResource'] },
+        '37a': { add: ['newResource'] }, '37b': { drop: ['mark'], add: ['loseMark', 'editTrait'] },
+        '38a': { add: ['toImmortal', 'allMortals'] }, '40b': { add: ['rename'] },
+        '46b': { flags: { noExperience: true } }, '48a': { add: ['kill'] },
+        '48b': { add: ['memory'] }, '50a': { add: ['newCharacter'] },
+        '51a': { add: ['editMemory'] }, '51c': { add: ['editMemory'] },
+        '53c': { add: ['lose'] }, '55c': { add: ['kill'] },
+        '58a': { add: ['newCharacter', 'lose'] }, '59b': { add: ['editMemory'] },
+        '61b': { add: ['lose'] }, '65b': { add: ['kill'], drop: ['newCharacter'] },
+        '66b': { add: ['kill'], drop: ['newCharacter'] }, '68c': { add: ['rename'] },
+        '69c': { add: ['editMemory'] }, '70c': { add: ['kill'] },
+        '74c': { add: ['loseSkill'] }, '75b': { add: ['newResource'] },
+        '77a': { drop: ['lose'] }, '78a': { add: ['kill'] },
+        '80a': { add: ['newCharacter'] }, '85a': { add: ['lose'] },
+        '88a': { add: ['kill'] }, '88e': { add: ['lose'] },
+        '91c': { add: ['loseMark'] }, '106b': { add: ['newSkill', 'kill'] },
+        '106c': { add: ['rename'] }, '117a': { add: ['loseMark'] },
+        '127a': { add: ['newCharacter'] }, '132a': { add: ['newCharacter'] },
+        '133a': { add: ['newCharacter'] }, 'startD': { add: ['allMortals'] }
+    };
+    // Steps for an Appendix One entry: the general reader plus ALT_FIXES[key].
+    function altActions(text, key) {
+        var out = promptActions(text), fx = ALT_FIXES[key];
+        if (!fx) return out;
+        (fx.drop || []).forEach(function (a) { var i = out.indexOf(a); if (i !== -1) out.splice(i, 1); });
+        (fx.add || []).forEach(function (a) { if (out.indexOf(a) === -1) out.push(a); });
+        var order = PROMPT_ACTIONS.map(function (pa) { return pa[0]; });
+        return out.sort(function (x, y) { return order.indexOf(x) - order.indexOf(y); });
+    }
+    function altFlags(text, key) {
+        var f = promptFlags(text), fx = ALT_FIXES[key];
+        if (fx && fx.flags) Object.keys(fx.flags).forEach(function (k) { f[k] = fx.flags[k]; });
+        return f;
+    }
+
     // Things a Prompt says about the night that are not steps.
     //   noExperience — "Do not create an Experience about this" (24b, 37a, 43b, 54b)
     //   diaryKeep    — the Experience may go "directly into a Diary" (43c)
@@ -900,6 +941,9 @@
         nextOpenPrompt: nextOpenPrompt,
         altText: altText,
         altChoices: altChoices,
+        altActions: altActions,
+        altFlags: altFlags,
+        ALT_FIXES: ALT_FIXES,
         parseMarkdown: parseMarkdown,
         rollDice: rollDice,
         resolveTraitAction: resolveTraitAction,
