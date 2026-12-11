@@ -1668,6 +1668,52 @@ function symaSetOpts() {
 function symaKeeperRtn() { symaStartRtn(0); }
 
 // ---- Export ----
+// The keepsake book (see renderKeepsake in app.js).
+function symaBook() {
+    symaSyncCur();
+    var multi = symaIsMulti();
+    var nights = syma.nights.map(function (n, i) {
+        var e = symaPrompts[n.prompt] && symaPrompts[n.prompt][n.tier];
+        return {
+            label: 'Night ' + (i + 1) + ' · Prompt ' + n.prompt + (n.tier || ''),
+            art: e ? TYOV.promptVignette(e.text) : 'moon',
+            tag: n.type ? symaTypeLabel(n.type) : '',
+            who: multi && n.player ? n.player : '',
+            text: n.text
+        };
+    });
+    var sheets = multi ? syma.players : [{ name: '', arcs: syma.arcs }];
+    var sections = sheets.map(function (p) {
+        return { h: (p.name ? p.name + ' — ' : '') + 'Arcs', items: p.arcs.map(function (a, i) {
+            return { title: 'Arc ' + (i + 1), lines: a.exps.map(function (x) {
+                var t = '**' + symaTypeLabel(x.type) + ':** ' + x.text;
+                return x.struck ? '~~' + x.text + '~~' : t;
+            }) };
+        }) };
+    });
+    sections.push({ h: 'Relationships', items: syma.rels.map(function (r) {
+        return { title: r.name + (r.pronouns ? ' (' + r.pronouns + ')' : ''), tag: r.gone ? 'gone' : r.kind,
+            lines: r.desc ? [r.desc] : [], struck: r.gone };
+    }) });
+    if (syma.lasting.length) sections.push({ h: 'Lasting rules', items: syma.lasting.map(function (l) {
+        return { title: '', lines: [typeof l === 'string' ? l : (l.text || '')] };
+    }) });
+    var end = syma.ended
+        ? { art: 'art-grave', title: syma.became ? 'Something new walks the night' : 'The story ends', text: syma.ended.reason || '' }
+        : { art: 'art-hero', title: 'The story goes on', text: 'The Vampire is still in this life. Nothing is finished yet.' };
+    var name = syma.currentName || 'Unnamed';
+    return {
+        title: multi ? syma.players.map(function (p) { return p.name || '?'; }).join(' · ') : name,
+        subtitle: 'A chronicle of So You’ve Met a Thousand Year Old Vampire',
+        setting: syma.setting || '',
+        initials: TYOV.monogram(name).initials || '?',
+        span: syma.nights.length + (syma.nights.length === 1 ? ' night' : ' nights'),
+        nights: nights,
+        sections: sections,
+        ending: end
+    };
+}
+
 function symaExportMarkdown() {
     var md = '# ' + (syma.currentName || 'Unnamed') + ' — So You’ve Met a Thousand Year Old Vampire\n\n';
     if (syma.setting) md += '*' + syma.setting + '*\n\n';

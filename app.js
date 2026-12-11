@@ -1,4 +1,4 @@
-/* global activeGame:writable, syma:writable, symaRoom, symaRenderAll, symaOpenRoom, symaCurrentEntry, symaSaveSoon, chooseGame, symaBoot, symaUndo, symaHelp */
+/* global activeGame:writable, symaBook, syma:writable, symaRoom, symaRenderAll, symaOpenRoom, symaCurrentEntry, symaSaveSoon, chooseGame, symaBoot, symaUndo, symaHelp */
 // app.js
 // The engine for the Thousand Year Old Vampire Companion.
 //
@@ -1124,6 +1124,125 @@ function printChronicle() {
     for (var i = 0; i < d.length; i++) d[i].open = true;
     setTimeout(function () { window.print(); }, 60);
 }
+
+// ==========================================
+// THE KEEPSAKE — the chronicle as a finished book (both games)
+// ==========================================
+// A book model: { title, subtitle, setting, initials, span, nights[{ label,
+// art, text, who, tag }], sections[{ h, items[{ title, tag, lines[], struck }] }],
+// ending{ art, title, text } }. Each game builds one (tyovBook / symaBook);
+// renderKeepsake draws it as pages; printKeepsake prints only the book.
+function tyovBook() {
+    var name = state.currentName || 'Unnamed Vampire';
+    var nights = state.journalHistory.map(function (e, i) {
+        var m = /^(\d+)([abc]?)/.exec(String(e.prompt || '')) || [];
+        var num = parseInt(m[1], 10), tier = m[2] || 'a';
+        var key = 'moon';
+        if (num && typeof promptDB !== 'undefined' && promptDB[num]) {
+            key = TYOV.promptVignette(TYOV.getPromptText(promptDB, num, { a: 1, b: 2, c: 3 }[tier] || 1));
+        }
+        return { label: 'Night ' + (i + 1) + ' · Prompt ' + e.prompt, art: key, text: e.text };
+    });
+    var mems = function (list, label) {
+        return list.filter(function (m) { return m.theme || m.experiences.some(function (x) { return x.trim(); }); }).map(function (m) {
+            return { title: m.theme || 'Untitled Memory', tag: label || (m.memState !== 'normal' ? m.memState : ''),
+                lines: m.experiences.filter(function (x) { return x.trim(); }), struck: m.lost };
+        });
+    };
+    var traits = function (list, fmt) {
+        return list.filter(function (e) { return e.text; }).map(function (e) {
+            return { title: e.text, tag: fmt ? fmt(e) : '', lines: [], struck: e.lost };
+        });
+    };
+    var sections = [
+        { h: 'Memories', items: mems(state.memories) },
+        { h: 'The Diary', items: mems(state.diary, 'diary') },
+        { h: 'Characters', items: traits(state.characters, function (c) { return c.lost ? 'dead' : c.type.toLowerCase(); }) },
+        { h: 'Skills', items: traits(state.skills, function (x) { return x.checked ? 'checked' : ''; }) },
+        { h: 'Resources', items: traits(state.resources) },
+        { h: 'Marks', items: traits(state.marks) }
+    ];
+    var boxed = val('boxedExpText').trim();
+    if (boxed) sections.unshift({ h: 'The Boxed Experience', items: [{ title: '', lines: [boxed] }] });
+    return {
+        title: name,
+        subtitle: 'A chronicle of Thousand Year Old Vampire',
+        setting: state.namesHistory.length ? 'Also called ' + state.namesHistory.join(', ') : '',
+        initials: TYOV.monogram(name).initials || '?',
+        span: state.journalHistory.length + (state.journalHistory.length === 1 ? ' night' : ' nights') +
+            (state.currentPrompt ? ' · last at Prompt ' + state.currentPrompt : ''),
+        nights: nights,
+        sections: sections,
+        ending: state.gameOver
+            ? { art: 'art-grave', title: 'The game is over', text: state.display.promptText || '' }
+            : { art: 'art-hero', title: 'The night goes on', text: 'This chronicle is not finished. The vampire is still out there.' }
+    };
+}
+
+function renderKeepsake(b) {
+    function lines(arr) { return arr.map(function (x) { return '<p>' + parseMarkdown(x) + '</p>'; }).join(''); }
+    var toc = ['Cover'];
+    var html = '<section class="ks-page ks-cover">' +
+        '<div class="ks-seal" aria-hidden="true">' + escapeHtml(b.initials) + '</div>' +
+        '<h1 class="ks-title">' + escapeHtml(b.title) + '</h1>' +
+        '<p class="ks-sub">' + escapeHtml(b.subtitle) + '</p>' +
+        (b.setting ? '<p class="ks-setting">' + escapeHtml(b.setting) + '</p>' : '') +
+        '<p class="ks-span">' + escapeHtml(b.span) + '</p>' +
+        artHtml('art-hero', 'ks-cover-art') + '</section>';
+    if (b.nights.length) {
+        toc.push('The nights');
+        html += '<section class="ks-page ks-nights"><h2 class="ks-h">The nights</h2>' + b.nights.map(function (n) {
+            return '<article class="ks-night">' +
+                '<svg class="ks-art" aria-hidden="true" viewBox="0 0 160 56"><use href="#art-v-' + escapeHtml(n.art || 'moon') + '"/></svg>' +
+                '<h3 class="ks-label">' + escapeHtml(n.label) + (n.tag ? ' <span class="ks-tag">' + escapeHtml(n.tag) + '</span>' : '') + '</h3>' +
+                (n.who ? '<p class="ks-who">' + escapeHtml(n.who) + '</p>' : '') +
+                '<div class="ks-text">' + (n.text ? lines(String(n.text).split(/\n+/)) : '<p class="ks-muted">(nothing written)</p>') + '</div></article>';
+        }).join('<p class="ks-orn" aria-hidden="true">❦</p>') + '</section>';
+    }
+    b.sections.forEach(function (sec) {
+        if (!sec.items.length) return;
+        toc.push(sec.h);
+        html += '<section class="ks-page ks-sec"><h2 class="ks-h">' + escapeHtml(sec.h) + '</h2><ul class="ks-items">' + sec.items.map(function (it) {
+            return '<li class="' + (it.struck ? 'is-struck' : '') + '">' +
+                (it.title ? '<span class="ks-item-t">' + escapeHtml(it.title) + '</span>' : '') +
+                (it.tag ? ' <span class="ks-tag">' + escapeHtml(it.tag) + '</span>' : '') +
+                (it.lines && it.lines.length ? '<div class="ks-text">' + lines(it.lines) + '</div>' : '') + '</li>';
+        }).join('') + '</ul></section>';
+    });
+    toc.push('The end');
+    html += '<section class="ks-page ks-end">' + artHtml(b.ending.art, 'ks-end-art') +
+        '<h2 class="ks-h">' + escapeHtml(b.ending.title) + '</h2>' +
+        (b.ending.text ? '<div class="ks-text">' + lines(String(b.ending.text).split(/\n+/)) + '</div>' : '') +
+        '<p class="ks-orn" aria-hidden="true">❦</p></section>';
+    // contents after the cover
+    var contents = '<section class="ks-page ks-toc"><h2 class="ks-h">Contents</h2><ol>' +
+        toc.slice(1).map(function (t) { return '<li>' + escapeHtml(t) + '</li>'; }).join('') + '</ol></section>';
+    var i = html.indexOf('</section>') + '</section>'.length;
+    return html.slice(0, i) + contents + html.slice(i);
+}
+
+function openKeepsake() {
+    var book = activeGame === 'syma' ? symaBook() : tyovBook();
+    el('ksBook').innerHTML = renderKeepsake(book);
+    var k = el('keepsake');
+    k.hidden = false;
+    k.scrollTop = 0;
+    document.body.classList.add('keepsake-open');
+    var c = k.querySelector('.ks-bar button');
+    if (c) c.focus({ preventScroll: true });
+}
+function closeKeepsake() {
+    el('keepsake').hidden = true;
+    document.body.classList.remove('keepsake-open');
+}
+function printKeepsake() {
+    document.body.classList.add('ks-printing');
+    setTimeout(function () { window.print(); }, 60);
+}
+window.addEventListener('afterprint', function () { document.body.classList.remove('ks-printing'); });
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !el('keepsake').hidden) closeKeepsake();
+});
 
 function journalMemoriesText(list) {
     var out = '';

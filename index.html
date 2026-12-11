@@ -160,6 +160,14 @@
 
     <!-- Glossary: every term the app uses, in plain language. Reachable any
          time from the ? button in the header. -->
+    <div id="keepsake" class="keepsake" role="dialog" aria-modal="true" aria-label="Your chronicle as a book" hidden>
+        <div class="ks-bar">
+            <button type="button" class="btn-strike" onclick="closeKeepsake()">← Close</button>
+            <button type="button" onclick="printKeepsake()">Print or save as PDF</button>
+        </div>
+        <div id="ksBook" class="ks-book"></div>
+    </div>
+
     <div id="glossaryOverlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="glossaryTitle">
         <div class="modal-content glossary-content">
             <h2 id="glossaryTitle">What the words mean</h2>
@@ -533,6 +541,7 @@
             <svg class="art art-grave-lg" aria-hidden="true"><use href="#art-grave"/></svg>
             <p class="end-reason" id="symaEndReason"></p>
             <button class="next-btn" onclick="showTab('journal')">Read your Chronicle</button>
+            <button class="btn-strike" onclick="openKeepsake()">Open the book</button>
         </div>
     </div>
 
@@ -560,6 +569,7 @@
             <button id="btnRoll" class="roll-btn" onclick="rollNight()" aria-label="Roll the dice to get your next prompt">Roll</button>
             <div id="endActions" class="end-actions" hidden>
                 <button onclick="showTab('journal')">Read your Chronicle</button>
+                <button class="btn-strike" onclick="openKeepsake()">Open the book</button>
             </div>
             <div id="startNote" class="prompt-note" hidden></div>
         </div>
@@ -757,6 +767,7 @@
                     <button type="button" data-v="arcs" onclick="symaChron('arcs')">Arcs</button>
                     <button type="button" data-v="nights" onclick="symaChron('nights')">Nights</button>
                 </div>
+                <button type="button" class="btn-small btn-strike" onclick="openKeepsake()">Book</button>
                 <button type="button" class="btn-small btn-strike" onclick="symaExportMarkdown()">Export .md</button>
             </div>
             <div id="symaChron"></div>
@@ -768,7 +779,8 @@
                 <div class="export-pop" role="menu" hidden>
                     <button type="button" role="menuitem" class="mem-menu-item" onclick="closeExportMenu(); exportJournal()">Export (.txt)</button>
                     <button type="button" role="menuitem" class="mem-menu-item" onclick="closeExportMenu(); exportJournalMarkdown()">Export (.md)</button>
-                    <button type="button" role="menuitem" class="mem-menu-item" onclick="closeExportMenu(); printChronicle()">Print / PDF</button>
+                    <button type="button" role="menuitem" class="mem-menu-item" onclick="closeExportMenu(); openKeepsake()">The book (print / PDF)</button>
+                    <button type="button" role="menuitem" class="mem-menu-item" onclick="closeExportMenu(); printChronicle()">Print this page</button>
                 </div>
             </div>
         </div>
