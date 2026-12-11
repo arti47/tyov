@@ -3453,3 +3453,6 @@ body.keepsake-open { overflow: hidden; }
 .alt-btn { display: block; margin: 0 0 var(--sp-2) auto; font-size: var(--fs-sm); }
 .alt-btn[hidden] { display: none; }
 .alt-row span { display: block; }
+/* Lasting dice rule (alt. 77a / 55c) above the Roll button */
+.roll-rule { max-width: 34ch; margin: 0 auto var(--sp-3); text-align: center; font-size: var(--fs-sm); color: var(--ink-soft); font-style: italic; }
+.roll-rule[hidden] { display: none; }

@@ -100,14 +100,16 @@
         var d10_2 = opts.multi ? Math.floor(rng() * 10) + 1 : 0;
         var d6 = Math.floor(rng() * 6) + 1;
         var totalD10 = d10_1 + d10_2;
-        var diff = opts.reverse ? (d6 - totalD10) : (totalD10 - d6);
+        // opts.add: alt. 55c "on your next roll, add the D6 instead of subtracting it".
+        var diff = opts.add ? (totalD10 + d6) : opts.reverse ? (d6 - totalD10) : (totalD10 - d6);
         return {
             diff: diff,
             d10_1: d10_1,
             d10_2: d10_2,
             d6: d6,
             multi: !!opts.multi,
-            reverse: !!opts.reverse
+            reverse: !opts.add && !!opts.reverse,
+            add: !!opts.add
         };
     }
 
@@ -414,16 +416,16 @@
         '26a': { drop: ['newResource'] }, '28a': { add: ['newResource'] },
         '37a': { add: ['newResource'] }, '37b': { drop: ['mark'], add: ['loseMark', 'editTrait'] },
         '38a': { add: ['toImmortal', 'allMortals'] }, '40b': { add: ['rename'] },
-        '46b': { flags: { noExperience: true } }, '48a': { add: ['kill'] },
+        '46b': { flags: { noExperience: true } }, '134a': { flags: { keepForever: true } }, '48a': { add: ['kill'] },
         '48b': { add: ['memory'] }, '50a': { add: ['newCharacter'] },
         '51a': { add: ['editMemory'] }, '51c': { add: ['editMemory'] },
-        '53c': { add: ['lose'] }, '55c': { add: ['kill'] },
+        '53c': { add: ['lose'] }, '55c': { add: ['kill', 'addD6'] },
         '58a': { add: ['newCharacter', 'lose'] }, '59b': { add: ['editMemory'] },
         '61b': { add: ['lose'] }, '65b': { add: ['kill'], drop: ['newCharacter'] },
         '66b': { add: ['kill'], drop: ['newCharacter'] }, '68c': { add: ['rename'] },
         '69c': { add: ['editMemory'] }, '70c': { add: ['kill'] },
         '74c': { add: ['loseSkill'] }, '75b': { add: ['newResource'] },
-        '77a': { drop: ['lose'] }, '78a': { add: ['kill'] },
+        '77a': { drop: ['lose'], add: ['reverseMark'] }, '78a': { add: ['kill'] },
         '80a': { add: ['newCharacter'] }, '85a': { add: ['lose'] },
         '88a': { add: ['kill'] }, '88e': { add: ['lose'] },
         '91c': { add: ['loseMark'] }, '106b': { add: ['newSkill', 'kill'] },
@@ -437,7 +439,8 @@
         if (!fx) return out;
         (fx.drop || []).forEach(function (a) { var i = out.indexOf(a); if (i !== -1) out.splice(i, 1); });
         (fx.add || []).forEach(function (a) { if (out.indexOf(a) === -1) out.push(a); });
-        var order = PROMPT_ACTIONS.map(function (pa) { return pa[0]; });
+        // Alt-only steps (reverseMark, addD6) go last.
+        var order = PROMPT_ACTIONS.map(function (pa) { return pa[0]; }).concat(['reverseMark', 'addD6']);
         return out.sort(function (x, y) { return order.indexOf(x) - order.indexOf(y); });
     }
     function altFlags(text, key) {
@@ -453,7 +456,8 @@
         var t = String(text || '');
         return {
             noExperience: /\bdo not create (?:a new |an |a )?experience\b/i.test(t),
-            diaryKeep: /\bdirectly into a diary\b/i.test(t)
+            diaryKeep: /\bdirectly into a diary\b/i.test(t),
+            keepForever: false
         };
     }
 
@@ -520,6 +524,8 @@
             nextPrompt: 0,
             rewrittenEnding: '',
             alts: {},
+            reverseMark: '',
+            nextRollAdd: false,
             promptVisits: {},
             futureTriggers: [],
             namesHistory: [],
@@ -612,6 +618,10 @@
             }
         });
         s.alts = alts;
+        // Lasting dice rules from Appendix One: 77a (time runs backwards while
+        // a Mark lasts) and 55c (add the d6 on the next roll).
+        s.reverseMark = typeof s.reverseMark === 'string' ? s.reverseMark : '';
+        s.nextRollAdd = s.nextRollAdd === true;
         return s;
     }
 
@@ -624,7 +634,7 @@
     // loss is part of the story); gain = what it creates "to reflect this"
     // (named after writing, from the answer).
     var STAGES = ['roll', 'reveal', 'obey', 'write', 'gain', 'remember'];
-    var GAIN_ACTIONS = ['newSkill', 'newResource', 'newCharacter', 'mark', 'gainSlot'];
+    var GAIN_ACTIONS = ['newSkill', 'newResource', 'newCharacter', 'mark', 'gainSlot', 'reverseMark'];
 
     // Split promptActions() keys into the two beats.
     function splitActions(actions) {

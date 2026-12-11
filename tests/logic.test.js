@@ -667,7 +667,7 @@ test('Appendix One step audit: ALT_FIXES keys, known steps, spot checks', () => 
     const L = require('../logic.js');
     const { tyovAlt, tyovAltStarts } = require('../data-alt.js');
     const known = ['allMortals', 'check', 'loseSkill', 'lose', 'kill', 'newSkill', 'newResource', 'newCharacter', 'mark', 'loseMark', 'memory',
-        'toImmortal', 'charToResource', 'editMemory', 'editTrait', 'gainSlot', 'rename', 'dreamland', 'unaging'];
+        'toImmortal', 'charToResource', 'editMemory', 'editTrait', 'gainSlot', 'rename', 'dreamland', 'unaging', 'reverseMark', 'addD6'];
     const texts = {};
     tyovAlt.forEach(a => Object.keys(a.e).forEach(k => { texts[a.id + k] = a.e[k]; }));
     tyovAltStarts.forEach(o => { texts['start' + o.n] = o.t; });
@@ -687,4 +687,22 @@ test('Appendix One step audit: ALT_FIXES keys, known steps, spot checks', () => 
     assert.strictEqual(L.altFlags(texts['46b'], '46b').noExperience, true);
     assert.strictEqual(L.altFlags(texts['46a'], '46a').noExperience, false);
     assert.deepStrictEqual(L.altActions('Check a Skill.', ''), L.promptActions('Check a Skill.'));
+});
+
+test('Appendix One lasting rules: 77a reverse Mark, 55c add the d6, 134a kept forever', () => {
+    const L = require('../logic.js');
+    const { tyovAlt } = require('../data-alt.js');
+    const t = (id, k) => tyovAlt.find(a => a.id === id).e[k];
+    assert.ok(L.altActions(t('77', 'a'), '77a').includes('reverseMark'));
+    assert.ok(L.altActions(t('55', 'c'), '55c').includes('addD6'));
+    assert.strictEqual(L.altFlags(t('134', 'a'), '134a').keepForever, true);
+    assert.strictEqual(L.promptFlags('Check a Skill.').keepForever, false);
+    assert.deepStrictEqual(L.splitActions(['mark', 'reverseMark', 'addD6', 'kill']), { loss: ['addD6', 'kill'], gain: ['mark', 'reverseMark'] });
+    const seq = [0.45, 0.05]; // d10 = 5, d6 = 1
+    const r = L.rollDice({ add: true, reverse: true }, () => seq.shift());
+    assert.strictEqual(r.diff, 6); assert.strictEqual(r.add, true); assert.strictEqual(r.reverse, false);
+    const n = L.normalizeState(Object.assign(L.defaultState(), { reverseMark: 5, nextRollAdd: 'yes' }));
+    assert.strictEqual(n.reverseMark, ''); assert.strictEqual(n.nextRollAdd, false);
+    const k = L.normalizeState(Object.assign(L.defaultState(), { reverseMark: 'm1', nextRollAdd: true }));
+    assert.strictEqual(k.reverseMark, 'm1'); assert.strictEqual(k.nextRollAdd, true);
 });

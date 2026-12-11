@@ -1395,7 +1395,7 @@ document.addEventListener('focusout', function (e) {
 });
 
 function calculateMove() {
-    return TYOV.rollDice({ reverse: checked('optReverseTime'), multi: checked('optMultiplayer') });
+    return TYOV.rollDice({ reverse: checked('optReverseTime') || !!reverseMarkHeld(), multi: checked('optMultiplayer'), add: !!state.nextRollAdd });
 }
 
 // B11: brief dice-roll animation. Flashes random faces, then settles on the
@@ -1548,6 +1548,40 @@ function altKey() {
 }
 function curActions() { return TYOV.altActions(state.display.promptText, altKey()); }
 function curFlags() { return TYOV.altFlags(state.display.promptText, altKey()); }
+// Alt. 77a: time runs backwards while the chosen Mark is held.
+function reverseMarkHeld() {
+    if (!state.reverseMark) return null;
+    return state.marks.filter(function (m) { return m.id === state.reverseMark && !m.lost; })[0] || null;
+}
+// Alt. 55c: "on your next roll, add the D6 instead of subtracting it".
+function setNextRollAdd() {
+    pushUndo();
+    state.nextRollAdd = true;
+    renderNight();
+    persist();
+    toast('Your next roll adds the d6.');
+}
+// The roll beat names any lasting dice rule.
+function renderRollRule() {
+    var r = el('rollRule');
+    if (!r) return;
+    var held = reverseMarkHeld(), bits = [];
+    if (state.nextRollAdd) bits.push('Next roll: d10 + d6.');
+    else if (held) bits.push('While you bear “' + (held.text || 'that Mark') + '”, time runs backwards: d6 − d10. Replayed events swap losing and creating a Resource.');
+    r.textContent = bits.join(' ');
+    r.hidden = !bits.length || !!state.gameOver;
+}
+// Alt. 134a: "keep it forever and do not count it toward your Memory limits" —
+// the Boxed Experience is the app's place for such an Experience.
+function keepForever() {
+    var text = val('promptJournal').trim();
+    if (!text) return;
+    pushUndo();
+    var box = el('boxedExpText');
+    if (box) { box.value = (box.value.trim() ? box.value.trim() + '\n\n' : '') + text; autoGrow(box); }
+    cue('keep');
+    finishNight();
+}
 function altLabel(num, visits) {
     var pick = (state.alts || {})[num];
     if (!pick || !TYOV.altText(pick, visits, altLists())) return '';
@@ -1700,6 +1734,7 @@ function rollAndMove() {
     var m = calculateMove();
     animateDice(m);
     setChecked('optReverseTime', false); // Rev. Time is a one-shot; clear it now (A4).
+    state.nextRollAdd = false;           // so is alt. 55c's "add the D6"
     var landed = Math.max(1, state.currentPrompt + m.diff);
     state.currentPrompt = TYOV.nextOpenPrompt(promptDB, landed, state.promptVisits);
     state.promptVisits[state.currentPrompt] = (state.promptVisits[state.currentPrompt] || 0) + 1;
@@ -1707,7 +1742,7 @@ function rollAndMove() {
     var visits = state.promptVisits[state.currentPrompt];
     var tier = getTier(visits);
     var d10Str = m.multi ? (m.d10_1 + ' + ' + m.d10_2) : ('' + m.d10_1);
-    var detail = 'Rolled ' + (m.reverse
+    var detail = 'Rolled ' + (m.add ? ('d10(' + d10Str + ') + d6(' + m.d6 + ')') : m.reverse
         ? ('d6(' + m.d6 + ') - d10(' + d10Str + ')')
         : ('d10(' + d10Str + ') - d6(' + m.d6 + ')')) + '. Moved by ' + m.diff + '.' +
         (landed !== state.currentPrompt ? ' Prompt ' + landed + ' was used up, so on to Prompt ' + state.currentPrompt + '.' : '');
@@ -1903,6 +1938,7 @@ function showTraitPicker(kind, anchorBtn) {
         : kind === 'losemarks' ? 'Lose a Mark'
         : kind === 'toimmortal' ? 'A mortal becomes immortal'
         : kind === 'unaging' ? 'A mortal stops aging'
+        : kind === 'reversemark' ? 'Time runs backwards'
         : kind === 'chartores' ? 'A Character becomes a Resource'
         : kind === 'editmem' ? 'Rewrite a Memory'
         : kind === 'edittrait' ? 'Rewrite a trait' : 'Lose a Resource');
@@ -1962,6 +1998,13 @@ function traitPickerHTML(kind) {
         body = cands.length
             ? cands.map(function (c) { return traitPickerRow(kind, c.id, c.text, false, '', c.type); }).join('')
             : '<p class="tp-empty">No ' + (toImm ? 'living mortals' : 'living Characters') + '.</p>';
+    } else if (kind === 'reversemark') {
+        title = 'Time runs backwards';
+        hint = 'Tap the Mark. Until it is lost, every roll is d6 − d10.';
+        var mk = state.marks.filter(function (m) { return !m.lost; });
+        body = mk.length
+            ? mk.map(function (m) { return traitPickerRow(kind, m.id, m.text, m.id === state.reverseMark, '\u21ba'); }).join('')
+            : '<p class="tp-empty">No Marks yet — take the Mark first.</p>';
     } else if (kind === 'unaging') {
         title = 'A mortal stops aging';
         hint = 'Tap the mortal who no longer ages. They stay mortal but never die of old age.';
@@ -2030,6 +2073,15 @@ function pickTrait(kind, id) {
         autoMarkStep(kind);
         if (kind === 'editmem') openMemorySheet(parts[0], parts[1]);
         else openTraitSheet(parts[0], parts[1]);
+        return;
+    }
+    if (kind === 'reversemark') {
+        pushUndo();
+        state.reverseMark = state.reverseMark === id ? '' : id;
+        closeTraitPicker();
+        autoMarkStep(kind);
+        renderNight();
+        persist();
         return;
     }
     if (kind === 'unaging') {
@@ -3940,6 +3992,7 @@ function renderNight() {
         rb.classList.toggle('is-inviting', state.currentPrompt === 0 && !state.gameOver);
     }
     renderNightCandle();
+    renderRollRule();
     var all = compact && stage !== 'roll';
     if (all || stage === 'obey' || stage === 'gain') renderStepCards();
     if (all || stage === 'write') renderPeek();
@@ -3990,7 +4043,9 @@ var STEP_CARDS = {
     gainSlot:     { icon: 'i-flame',       title: 'Gain a Memory slot',     run: 'gainMemorySlot()' },
     rename:       { icon: 'i-quill',       title: 'Take a new name',        run: 'editName(true)' },
     unaging:      { icon: 'i-hourglass',   title: 'A mortal stops aging',   run: "showTraitPicker('unaging')", picker: true },
-    dreamland:    { icon: 'i-moon',        title: 'Abandon this Earth (optional)', run: 'abandonEarth()', picker: true }
+    dreamland:    { icon: 'i-moon',        title: 'Abandon this Earth (optional)', run: 'abandonEarth()', picker: true },
+    reverseMark:  { icon: 'i-hourglass',   title: 'Time runs backwards while this Mark lasts', run: "showTraitPicker('reversemark')", picker: true },
+    addD6:        { icon: 'i-die',         title: 'Next roll: add the d6',  run: 'setNextRollAdd()' }
 };
 
 // Losses go on the Do beat (#stepCards), creations on the Gain beat (#gainCards).
@@ -4020,10 +4075,10 @@ function fillStepCards(boxId, acts) {
 
 // A pick inside a picker completes the matching step card.
 var PICKER_STEP = { skills: 'check', resources: 'lose', characters: 'kill', loseskills: 'loseSkill', losemarks: 'loseMark', memoryops: 'memory',
-    toimmortal: 'toImmortal', unaging: 'unaging', chartores: 'charToResource', editmem: 'editMemory', edittrait: 'editTrait', dreamland: 'dreamland' };
+    toimmortal: 'toImmortal', unaging: 'unaging', chartores: 'charToResource', editmem: 'editMemory', edittrait: 'editTrait', dreamland: 'dreamland', reversemark: 'reverseMark' };
 function autoMarkStep(kind) {
     var a = PICKER_STEP[kind];
-    if (!a || !state.turn || (state.turn.stage !== 'obey' && !isCompact())) return;
+    if (!a || !state.turn || (state.turn.stage !== 'obey' && state.turn.stage !== 'gain' && !isCompact())) return;
     if (nightActions().indexOf(a) !== -1 && state.turn.done.indexOf(a) === -1) markStep(a, true);
 }
 
@@ -4098,6 +4153,8 @@ function renderKeep() {
     }
     // 24b, 37a, 43b, 54b: "Do not create an Experience about this."
     if (flags.noExperience) html += '<button class="btn-strike" onclick="finishNight()">This Prompt says: no Experience — end the night</button>';
+    // Alt. 134a: an Experience kept forever, outside the Memory limits.
+    if (flags.keepForever) html += '<button class="btn-strike" onclick="keepForever()">Keep it forever (Boxed Experience)</button>';
     shelf.innerHTML = html;
     setText('keepNote', flags.noExperience ? 'This Prompt creates no Experience. Your words stay in the Chronicle only.'
         : showRoom ? 'To make room: send a Memory to the Diary, or forget it forever.' : '');
