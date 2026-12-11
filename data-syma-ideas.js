@@ -114,7 +114,7 @@ const symaIdeaPacks = [
         ],
         life2: [
             '{rel1} has fed half the lane on credit for thirty years. She says I am too thin and too proud.',
-            '{rel1} and I learned to swim in the same canal. He still owes me for the time I saved him.'
+            '{rel1} learned to swim in the same canal I did, sixty years before me. She still says I swim like a dropped fan.'
         ],
         life3: [
             'I painted a fan for the summer festival that everyone talked about. {rel2} says it went to my head.',
@@ -158,6 +158,99 @@ const symaIdeaPacks = [
         meet: {
             secret: ['The customer at 3 a.m. buys nothing but pays me anyway, in coins from a country that no longer exists. On the security camera, the aisle is empty.'],
             trust: ['The tenant on the roof asks me to come back every night at the same time, and to bring nothing — just to sit and tell them what the city is like now.']
+        }
+    },
+    {
+        key: 'cairo', label: 'Cairo, 1923',
+        names: ['Nadia Haddad', 'Youssef Mansour', 'Leila Fakhry', 'Edward Pryce'],
+        rels: [
+            { name: 'Umm Karim', pronouns: 'she/her', desc: 'my landlady in Bab al-Louq, who misses nothing' },
+            { name: 'Professor Whitcombe', pronouns: 'he/him', desc: 'the Egyptologist I translate for, half-blind and proud' },
+            { name: 'Samir', pronouns: 'he/him', desc: 'my brother, a nationalist with a printing press' },
+            { name: 'Mrs. Ferrante', pronouns: 'she/her', desc: 'owns the café where I read the foreign papers' },
+            { name: 'Hassan the porter', pronouns: 'he/him', desc: 'carries crates at the museum and knows every rumour' }
+        ],
+        life1: [
+            'I am {name}, a translator who reads five languages and is paid for two. The city is restless and the British are nervous. Had the Vampire never come, I would have taught French to the daughters of pashas until I was grey.',
+            'I am {name}, a photographer’s assistant who develops other people’s pictures of the pyramids. Without the Vampire, I would have opened my own studio in Alexandria and photographed weddings for forty years.'
+        ],
+        life2: [
+            '{rel1} rents me two rooms and a great deal of advice. She says a person who reads at night is hiding from something.',
+            '{rel1} lets me work at her late husband’s desk and asks for one page of my translations as rent. She reads every word.'
+        ],
+        life3: [
+            'I have been writing a dictionary of the words my grandmother used. {rel2} laughed and said nobody will print it.',
+            'I want to sit the examination for the Ministry. {rel2} thinks a person like me will never be let through the door.'
+        ],
+        life4: [
+            'I am cataloguing a crate from an excavation near Saqqara, alone in the museum storeroom after closing.',
+            'I am walking home along the Nile at night when the call to prayer comes at the wrong hour.'
+        ],
+        meet: {
+            secret: ['The crate’s inventory lists one item more than it holds. When I count again, a woman is sitting on the lid, reading the list over my shoulder in a language no one has spoken for three thousand years.'],
+            trust: ['A foreign scholar asks me to read aloud the letters that arrive for him, because, he says, his eyes are tired of daylight. He trusts no one else with them.']
+        }
+    },
+    {
+        key: 'petrograd', label: 'Petrograd, 1917',
+        names: ['Vera Solovyova', 'Mikhail Orlov', 'Anya Belinskaya', 'Pyotr Danilov'],
+        rels: [
+            { name: 'Grandfather Ilya', pronouns: 'he/him', desc: 'a retired clockmaker who still winds every clock in the flat' },
+            { name: 'Katya', pronouns: 'she/her', desc: 'my friend from the tram depot, braver than me' },
+            { name: 'Comrade Rybakov', pronouns: 'he/him', desc: 'chairs the house committee and counts our coal' },
+            { name: 'Madame Lvova', pronouns: 'she/her', desc: 'a former countess I give piano lessons to, for bread' },
+            { name: 'Father Gleb', pronouns: 'he/him', desc: 'a priest who keeps a church open without permission' }
+        ],
+        life1: [
+            'I am {name}, a typist at the Admiralty, which now belongs to whoever shouts loudest. I queue for bread before dawn. Had the Vampire never come, I would have left on the last train south and died of typhus in Kyiv.',
+            'I am {name}, a piano teacher with no pupils who can pay. The winter is coming and the city is hungry. Without the Vampire, I would have survived it all, joined the Party, and never played again.'
+        ],
+        life2: [
+            '{rel1} winds the clocks every evening as if time still matters. He calls me by my mother’s name when he is tired.',
+            'I share a stove and a ration card with {rel1}. We argue about politics and lend each other boots.'
+        ],
+        life3: [
+            'I have been saving sugar to trade for a ticket out. {rel2} found the jar and said running away is a kind of treason.',
+            'I played at a meeting and the hall went silent. {rel2} says I should play only what the committee approves.'
+        ],
+        life4: [
+            'I am typing the night’s orders by candlelight in an empty ministry when the telephone rings, though the lines were cut a week ago.',
+            'I am giving a lesson in a palace where the furniture has all been sold, and the last mirror is covered with a sheet.'
+        ],
+        meet: {
+            secret: ['The officer who signs the night orders never stands near the stove and never eats. Under his cuff his wrist is cold as the river, and the signature is dated 1812.'],
+            trust: ['A stranger in an old-fashioned uniform asks me to hide a music box in my piano. He says it is the only thing he has left, and that I am the only person in the city he trusts.']
+        }
+    },
+    {
+        key: 'ohio', label: 'Ohio, 1976',
+        names: ['Debbie Kowalski', 'Ray Albright', 'Linda Marsh', 'Curtis Freeman'],
+        rels: [
+            { name: 'Mom', pronouns: 'she/her', desc: 'works nights at the hospital, worries in the daytime' },
+            { name: 'Darnell', pronouns: 'he/him', desc: 'my best friend, fixes cars, wants out of this town' },
+            { name: 'Mr. Hendricks', pronouns: 'he/him', desc: 'manages the roller rink where I work' },
+            { name: 'Sheila', pronouns: 'she/her', desc: 'my older sister, married young, never lets me forget it' },
+            { name: 'Sheriff Doyle', pronouns: 'he/him', desc: 'went to school with my dad and watches me like a hawk' }
+        ],
+        life1: [
+            'I am {name}, nineteen, working the skate counter at the rink off Route 33 while the steel plant lays everybody off. Had the Vampire never come, I would have married the first boy who asked and stayed here forever.',
+            'I am {name}, a night clerk at a motel by the interstate, saving for community college. Without the Vampire, I would have become an accountant in Columbus and been quietly happy.'
+        ],
+        life2: [
+            '{rel1} leaves notes on the fridge and casseroles in the oven. We have not had a real conversation since Dad left.',
+            '{rel1} raised my sister and me on night shifts and coffee. She still checks whether I have eaten, though I am nineteen.'
+        ],
+        life3: [
+            'I sent an application to Ohio State and told nobody. {rel2} found the envelope and asked who I think I am.',
+            'I have been learning guitar from a library book. {rel2} heard me practising in the garage and laughed for a week.'
+        ],
+        life4: [
+            'I am closing up the rink after the Saturday-night skate. One skater is still going round under the mirror ball, alone, in perfect silence.',
+            'I am on the night shift at the motel when a guest checks in with no car, no luggage, and cash from 1932.'
+        ],
+        meet: {
+            secret: ['The last skater pays in old silver dollars and leaves no marks on the floor. In the office mirror, the rink behind me is empty.'],
+            trust: ['The guest in Room 9 asks me to knock at sunset every day and tell them what is on the news. They say I am the only person in town who doesn’t ask questions.']
         }
     }
 ];
