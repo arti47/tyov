@@ -85,7 +85,7 @@ npm run lint      # ESLint (needs `npm install` first; no network = skip)
 | `assets/dice.wav`, `assets/page.wav` | Bundled, precached sound effects (dice roll, page turn) — local so audio works offline. Generated lightweight WAVs. |
 | `assets/icon-192.png`, `assets/icon-512.png`, `assets/icon-180.png` | PWA / home-screen icons (192 & 512 for the manifest incl. `maskable`; 180 for the iOS `apple-touch-icon`). Generated PNGs (blood-red field, dark moon, white fangs). |
 | `manifest.json` | PWA manifest: name/short_name/description, `start_url`/`scope`/`id` (all relative so it works under a Pages subpath), `standalone`, colors, and PNG icons (`any` + `maskable`). Drives "Add to Home Screen". |
-| `sw.js` | Service worker. `CACHE_NAME` = `vampire-chronicle-v58`. Precaches assets (incl. `assets/*.wav`, `assets/icon-*.png` and `assets/fonts/*.woff2`), deletes old caches on activate, network-first for navigations + same-origin html/js/css/json (avoids version skew), stale-while-revalidate for other assets. **Does not `skipWaiting()` on install** — it waits so the page can offer "tap to update", and calls `skipWaiting()` only on a `SKIP_WAITING` message. |
+| `sw.js` | Service worker. `CACHE_NAME` = `vampire-chronicle-v59`. Precaches assets (incl. `assets/*.wav`, `assets/icon-*.png` and `assets/fonts/*.woff2`), deletes old caches on activate, network-first for navigations + same-origin html/js/css/json (avoids version skew), stale-while-revalidate for other assets. **Does not `skipWaiting()` on install** — it waits so the page can offer "tap to update", and calls `skipWaiting()` only on a `SKIP_WAITING` message. |
 | `.github/workflows/pages.yml` | GitHub Actions workflow: on push to `main`, runs `npm test` then deploys the repo root to **GitHub Pages**. Requires Pages Source = "GitHub Actions" (one-time repo setting). |
 | `.github/workflows/ci.yml` | CI workflow: on push to `main` and on PRs, runs `npm ci` → `npm test` → `npm run lint`. |
 | `tests/logic.test.js` | Unit tests for `logic.js` (escaping, tiers, prompt text, markdown, dice, `resolveTraitAction`, `rollMeaning`, `pickSuggestions`, `fillTemplate`, `traitForms`, `candleStates`, `trackMarks`, `monogram`, `promptActions`, the turn stages (`nextStage`/`prevStage`/`normTurn`/`splitActions`), reminders/`countFrom`, `promptVignette` (incl. every Prompt maps to a known picture), `eraFor`, state normalization `normalizeState`/`normMem`/`defaultState`, the second game's idea packs, and the second game: change parsing, effects, travel, tiers, the bottom-of-Arc rule, the Coffin, the Worm (generated and hand-made), and a check that all 95 Prompts parse). |
@@ -254,7 +254,11 @@ player only ever sees one decision. Three tabs: **Night**, **Vampire**,
   → “The book”, the SYMA Chronicle's **Book** button, and the game-over
   screens of both games (“Open the book”). The book is **always parchment**:
   `.keepsake` shares the `body.light-mode` token block and the legacy-alias
-  block, so it reads as paper even in the dark theme.
+  block, so it reads as paper even in the dark theme. The bar's “How to play”
+  checkbox (`#ksGuide` → `setKeepsakeGuide`, saved per device in
+  `localStorage.tyov_ks_guide`, try/catch) adds a “How this game is played”
+  page before the ending: `KS_GUIDE.tyov` / `KS_GUIDE.syma`, short summaries
+  in the app's own words (not book text), set as `book.guide`.
 - **Night · Write** shows the Prompt (`.prompt-peek`, no longer collapsible)
   above the page; while a step tip is showing, the coach line hides (they
   said the same thing).
@@ -588,7 +592,7 @@ under that subpath. Every asset the SW precaches must stay same-origin/relative.
 ### Bumping the service worker cache
 If you change any cached asset (`index.html`, `styles.css`, `logic.js`,
 `app.js`, `data.js`, `manifest.json`, `assets/*.wav`, `assets/icon-*.png`), bump
-`CACHE_NAME` in `sw.js` (currently `-v58`). Bumping it is also what makes the
+`CACHE_NAME` in `sw.js` (currently `-v59`). Bumping it is also what makes the
 deployed `sw.js` byte-different, which is what triggers the tap-to-update toast
 for existing installs. The SW also network-first-loads navigations, so updates
 generally land on next load even without a bump — but bump for certainty, and

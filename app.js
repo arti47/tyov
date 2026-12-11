@@ -1211,6 +1211,11 @@ function renderKeepsake(b) {
                 (it.lines && it.lines.length ? '<div class="ks-text">' + lines(it.lines) + '</div>' : '') + '</li>';
         }).join('') + '</ul></section>';
     });
+    if (b.guide) {
+        toc.push('How this game is played');
+        html += '<section class="ks-page ks-guide"><h2 class="ks-h">How this game is played</h2>' +
+            '<div class="ks-text">' + lines(b.guide) + '</div></section>';
+    }
     toc.push('The end');
     html += '<section class="ks-page ks-end">' + artHtml(b.ending.art, 'ks-end-art') +
         '<h2 class="ks-h">' + escapeHtml(b.ending.title) + '</h2>' +
@@ -1243,15 +1248,47 @@ function openRewriteEnding() {
     if (ta) { autoGrow(ta); ta.focus(); }
 }
 
+// The optional "How this game is played" page — a short summary in the app's
+// own words, for whoever reads the book later. A per-device preference.
+var KS_GUIDE = {
+    tyov: [
+        'This book was written by playing *Thousand Year Old Vampire* by Tim Hutchings, a game for one person played by writing.',
+        'The player made a vampire: a few Skills, Resources and people, and five Memories of a mortal life. Then, night after night, dice chose one of eighty numbered Prompts. Each Prompt asked a question about the vampire’s long unlife and told the player what to gain or lose.',
+        'Every answer became an Experience, kept inside a Memory. A vampire can only hold five Memories. To make room it moves them into a Diary, or forgets them forever. Over the centuries people die, things are lost, and the past wears away.',
+        'The chronicle ends when a Prompt says the game is over. What is left in this book is what the vampire still remembers, and what the player wrote down along the way.'
+    ],
+    syma: [
+        'This book was written by playing *So You’ve Met a Thousand Year Old Vampire* by Tim Hutchings, a game played by writing.',
+        'The player is a mortal whose ordinary life is interrupted by a Vampire. Dice chose numbered Prompts, and for each one the player picked one of two paths and wrote an Experience.',
+        'Experiences are kept in Arcs. Each new one changes the last Experience of an Arc into something else: a Life, a Trust, a Secret, a Strength or a Betrayal. Experiences are what the mortal believes, not always what is true.',
+        'Danger is counted in Skulls. A hidden die waits in the Coffin; when the story asks, it is revealed, and if it is lower than the Skulls, the Vampire ends that story.'
+    ]
+};
+function keepsakeGuideOn() {
+    try { return localStorage.getItem('tyov_ks_guide') === '1'; } catch (e) { return false; }
+}
+function setKeepsakeGuide(on) {
+    try { localStorage.setItem('tyov_ks_guide', on ? '1' : '0'); } catch (e) { /* private mode */ }
+    var k = el('keepsake'), top = k.scrollTop;
+    openKeepsake();
+    k.scrollTop = top;
+}
+
 function openKeepsake() {
     var book = activeGame === 'syma' ? symaBook() : tyovBook();
+    var guideOn = keepsakeGuideOn();
+    if (guideOn) book.guide = KS_GUIDE[activeGame === 'syma' ? 'syma' : 'tyov'];
+    var cb = el('ksGuide');
+    if (cb) cb.checked = guideOn;
     el('ksBook').innerHTML = renderKeepsake(book);
     var k = el('keepsake');
-    k.hidden = false;
-    k.scrollTop = 0;
+    if (k.hidden) {
+        k.hidden = false;
+        k.scrollTop = 0;
+        var c = k.querySelector('.ks-bar button');
+        if (c) c.focus({ preventScroll: true });
+    }
     document.body.classList.add('keepsake-open');
-    var c = k.querySelector('.ks-bar button');
-    if (c) c.focus({ preventScroll: true });
 }
 function closeKeepsake() {
     el('keepsake').hidden = true;

@@ -3444,3 +3444,8 @@ body.keepsake-open { overflow: hidden; }
     body.ks-printing .ks-title, body.ks-printing .ks-h, body.ks-printing .ks-label { color: #000; }
     body.ks-printing .ks-art, body.ks-printing .ks-cover-art, body.ks-printing .ks-orn { color: #8a6d1f; }
 }
+
+.ks-bar { align-items: center; flex-wrap: wrap; }
+.ks-opt { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-soft); font-size: var(--fs-sm, .95rem); }
+.ks-guide .ks-text p { text-indent: 0; }
+@media print { body.ks-printing .ks-opt { display: none !important; } }

@@ -162,8 +162,9 @@
          time from the ? button in the header. -->
     <div id="keepsake" class="keepsake" role="dialog" aria-modal="true" aria-label="Your chronicle as a book" hidden>
         <div class="ks-bar">
-            <button type="button" class="btn-strike" onclick="closeKeepsake()">← Close</button>
-            <button type="button" onclick="printKeepsake()">Print or save as PDF</button>
+            <button type="button" class="btn-small btn-strike" onclick="closeKeepsake()">← Close</button>
+            <label class="ks-opt"><input type="checkbox" id="ksGuide" onchange="setKeepsakeGuide(this.checked)"> How to play</label>
+            <button type="button" class="btn-small" onclick="printKeepsake()" aria-label="Print or save as PDF">Print / PDF</button>
         </div>
         <div id="ksBook" class="ks-book"></div>
     </div>
