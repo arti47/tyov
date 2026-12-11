@@ -5,9 +5,10 @@
 
 // First launch: read the welcome cards, choose the game, roll a whole vampire.
 async function welcome(u) {
+  // The cards slide sideways (a scroll, not a DOM change), so a "Next" tap may look like it did nothing.
   // "Next" also matches the Roll button's name ("…your next prompt") behind the overlay, so
   // stop as soon as the last card's button appears.
-  for (let i = 0; i < 4 && !(await u.sees("Make my vampire")); i++) await u.tap("Next");
+  for (let i = 0; i < 4 && !(await u.sees("Make my vampire")); i++) await u.tap("Next", { mayDoNothing: true });
   await u.tap("Make my vampire");
 }
 async function newVampire(u) {
@@ -114,13 +115,13 @@ module.exports = {
   dialog: "[role=dialog], .trait-picker",
   screen: "body",
   // Screen name: the open dialog, else the tab plus the Night beat or the Vampire room.
-  route: "() => { const d = [...document.querySelectorAll('[role=dialog]')].filter((e) => e.getClientRects().length && !e.hidden && getComputedStyle(e).display !== 'none').pop(); if (d) return (d.getAttribute('aria-label') || (document.getElementById(d.getAttribute('aria-labelledby')) || {}).textContent || d.id || 'dialog').trim().slice(0, 40); const t = (document.querySelector('nav.tabs .active') || {}).textContent || 'start'; const n = document.querySelector('.night:not([hidden])[data-stage]'); const room = document.querySelector('.v-room:not([hidden]) h2'); return t.trim() + (/night/i.test(t) && n ? ' · ' + n.dataset.stage : room && /vampire/i.test(t) ? ' · ' + room.textContent.trim().split(/\\s/)[0] : ''); }",
+  route: "() => { const d = [...document.querySelectorAll('[role=dialog]')].filter((e) => e.getClientRects().length && !e.hidden && getComputedStyle(e).display !== 'none').pop(); if (d) return (d.getAttribute('aria-label') || (document.getElementById(d.getAttribute('aria-labelledby')) || {}).textContent || d.id || 'dialog').trim().slice(0, 40); const t = (document.querySelector('nav.tabs .active') || {}).textContent || 'start'; const n = [...document.querySelectorAll('.night[data-stage]')].find((e) => e.getClientRects().length); const room = document.querySelector('.v-room:not([hidden]) h2'); return t.trim() + (/night/i.test(t) && n ? ' · ' + n.dataset.stage : room && /vampire/i.test(t) ? ' · ' + room.textContent.trim().split(/\\s/)[0] : ''); }",
   // The persona's level: a veteran has already seen the step tips.
   level: (lvl) => lvl === "veteran" ? `(() => { try { localStorage.setItem("tyov_tour_seen", JSON.stringify(["roll","reveal","obey","write","gain","remember"])); } catch (_) {} })();` : "",
   // A mistake: lose a Skill by accident on its card. The sheet then offers Restore (and ⋯ → Undo).
   undo: [{ id: "lose-skill", what: "Lose a Skill by mistake",
     async mistake(u) {
-      for (let i = 0; i < 4 && !(await u.sees("Make my vampire")); i++) await u.tap("Next");
+      for (let i = 0; i < 4 && !(await u.sees("Make my vampire")); i++) await u.tap("Next", { mayDoNothing: true });
       for (const t of ["Make my vampire", "Thousand Year Old Vampire", "Surprise me", "Begin"]) await u.tap(t);
       await u.wait(3000);
       if (await u.sees("Got it")) await u.tap("Got it");
