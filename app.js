@@ -4056,8 +4056,11 @@ function renderKeep() {
     var shelf = el('keepShelf');
     if (!shelf) return;
     if (!text) {
-        shelf.innerHTML = '<button class="btn-strike" onclick="setStage(\'write\')">← Write something first</button>';
-        setText('keepNote', '');
+        // A no-Experience Prompt (24b, 37a, 43b, 54b, alt. 46b) can end without words.
+        var nf = curFlags().noExperience;
+        shelf.innerHTML = '<button class="btn-strike" onclick="setStage(\'write\')">← Write something first</button>' +
+            (nf ? '<button class="btn-strike" onclick="finishNight()">This Prompt says: no Experience — end the night</button>' : '');
+        setText('keepNote', nf ? 'This Prompt creates no Experience.' : '');
         return;
     }
     var mems = state.memories.filter(function (m) { return !m.lost; });
