@@ -23,6 +23,9 @@ const browserGlobals = {
     module: 'writable',
     globalThis: 'readonly',
     promptDB: 'readonly',
+    tyovAlt: 'readonly',
+    tyovAltStarts: 'readonly',
+    tyovAltEndings: 'readonly',
     meaningTable: 'readonly',
     settingPacks: 'readonly',
     memoryTemplates: 'readonly',
@@ -31,7 +34,7 @@ const browserGlobals = {
 
 module.exports = [
     {
-        files: ['logic.js', 'app.js', 'syma.js', 'data-syma.js', 'data-syma-ideas.js', 'sw.js'],
+        files: ['logic.js', 'data-alt.js', 'app.js', 'syma.js', 'data-syma.js', 'data-syma-ideas.js', 'sw.js'],
         languageOptions: {
             ecmaVersion: 2022,
             sourceType: 'script',

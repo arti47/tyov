@@ -636,3 +636,29 @@ test('nextOpenPrompt: a used-up Prompt passes to the next (rules p.11)', () => {
     assert.strictEqual(nextOpenPrompt(db, 0, {}), 1);
     assert.strictEqual(nextOpenPrompt(db, 80, { 80: 5 }), 80);
 });
+
+test('Appendix One alternatives: text, choices, normalisation', () => {
+    const L = require('../logic.js');
+    const { tyovAlt, tyovAltStarts, tyovAltEndings } = require('../data-alt.js');
+    const lists = { alt: tyovAlt, starts: tyovAltStarts, endings: tyovAltEndings };
+    assert.strictEqual(tyovAlt.length, 136);
+    assert.strictEqual(new Set(tyovAlt.map(a => a.id)).size, 136);
+    tyovAlt.forEach(a => assert.ok(a.e.a, 'alt ' + a.id + ' has an a entry'));
+    const a40 = tyovAlt.find(a => a.id === '40');
+    assert.strictEqual(L.altText({ kind: 'alt', id: '40' }, 1, lists), a40.e.a);
+    assert.strictEqual(L.altText({ kind: 'alt', id: '40' }, 2, lists), a40.e.b || null);
+    assert.strictEqual(L.altText({ kind: 'start', id: 'A', visit: 1 }, 1, lists), tyovAltStarts[0].t);
+    assert.strictEqual(L.altText({ kind: 'start', id: 'A', visit: 1 }, 2, lists), null);
+    assert.strictEqual(L.altText(null, 1, lists), null);
+    const end = L.altChoices(75, 1, lists, []);
+    assert.deepStrictEqual(end.map(c => c.id), ['A', 'B', 'C', 'D']);
+    assert.ok(end.every(c => c.kind === 'end'));
+    const one = L.altChoices(1, 1, lists, []);
+    assert.strictEqual(one.filter(c => c.kind === 'start').length, 5);
+    const used = L.altChoices(10, 1, lists, ['40']);
+    assert.ok(!used.some(c => c.id === '40'));
+    assert.ok(L.altChoices(10, 3, lists, []).every(c => c.t && c.kind === 'alt'));
+    const s = L.normalizeState(Object.assign(L.defaultState(), { alts: { 5: { kind: 'alt', id: 40 }, 6: { kind: 'bad', id: 'x' }, 1: { kind: 'start', id: 'B', visit: '1' } } }));
+    assert.deepStrictEqual(s.alts, { 1: { kind: 'start', id: 'B', visit: 1 }, 5: { kind: 'alt', id: '40' } });
+    assert.deepStrictEqual(L.normalizeState(L.defaultState()).alts, {});
+});

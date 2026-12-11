@@ -1,4 +1,4 @@
-/* global activeGame:writable, symaBook, syma:writable, symaRoom, symaRenderAll, symaOpenRoom, symaCurrentEntry, symaSaveSoon, chooseGame, symaBoot, symaUndo, symaHelp */
+/* global activeGame:writable, symaBook, tyovAlt, tyovAltStarts, tyovAltEndings, syma:writable, symaRoom, symaRenderAll, symaOpenRoom, symaCurrentEntry, symaSaveSoon, chooseGame, symaBoot, symaUndo, symaHelp */
 // app.js
 // The engine for the Thousand Year Old Vampire Companion.
 //
@@ -973,7 +973,7 @@ function renderJournalTab() {
         html += '<li class="tl-node"><details>' +
             '<summary><span class="tl-seal" aria-label="Prompt ' + escapeHtml(tag) + '">' + escapeHtml(num) +
                 (tier ? '<i>' + escapeHtml(tier) + '</i>' : '') + '</span>' +
-                '<span class="tl-night">Night ' + (i + 1) + vignetteFor(num, tier) + '</span>' +
+                '<span class="tl-night">Night ' + (i + 1) + (entry.alt ? ' · ' + escapeHtml(entry.alt) : '') + vignetteFor(num, tier) + '</span>' +
                 '<span class="tl-excerpt">' + escapeHtml(short) + '</span></summary>' +
             '<div class="tl-full">' + parseMarkdown(entry.text) + '</div></details></li>';
     });
@@ -1035,7 +1035,7 @@ function exportJournal() {
     if (state.journalHistory.length > 0) {
         txt += '--- NARRATIVE JOURNAL ---\n';
         state.journalHistory.forEach(function (entry) {
-            txt += '[Prompt ' + entry.prompt + ']\n' + entry.text + '\n\n';
+            txt += '[Prompt ' + entry.prompt + (entry.alt ? ' — ' + entry.alt : '') + ']\n' + entry.text + '\n\n';
         });
     }
 
@@ -1059,7 +1059,7 @@ function exportJournalMarkdown() {
     if (state.journalHistory.length) {
         md += '## Narrative Journal\n\n';
         state.journalHistory.forEach(function (e) {
-            md += '### Prompt ' + e.prompt + '\n\n' + e.text + '\n\n';
+            md += '### Prompt ' + e.prompt + (e.alt ? ' (' + e.alt + ')' : '') + '\n\n' + e.text + '\n\n';
         });
     }
 
@@ -1141,7 +1141,7 @@ function tyovBook() {
         if (num && typeof promptDB !== 'undefined' && promptDB[num]) {
             key = TYOV.promptVignette(TYOV.getPromptText(promptDB, num, { a: 1, b: 2, c: 3 }[tier] || 1));
         }
-        return { label: 'Night ' + (i + 1) + ' · Prompt ' + e.prompt, art: key, text: e.text };
+        return { label: 'Night ' + (i + 1) + ' · Prompt ' + e.prompt + (e.alt ? ' (' + e.alt + ')' : ''), art: key, text: e.text };
     });
     var mems = function (list, label) {
         return list.filter(function (m) { return m.theme || m.experiences.some(function (x) { return x.trim(); }); }).map(function (m) {
@@ -1325,7 +1325,8 @@ function archiveJournal() {
     var jText = ta.value.trim();
     if (jText !== '' && state.currentPrompt !== 0) {
         var visits = state.promptVisits[state.currentPrompt] || 1;
-        state.journalHistory.push({ prompt: state.currentPrompt + getTier(visits), text: jText });
+        var al = altLabel(state.currentPrompt, visits);
+        state.journalHistory.push(al ? { prompt: state.currentPrompt + getTier(visits), text: jText, alt: al } : { prompt: state.currentPrompt + getTier(visits), text: jText });
         ta.value = '';
         autoGrow(ta); // shrink back after the entry is archived
         state.currentJournal = '';
@@ -1529,8 +1530,67 @@ function renderCandles() {
     if (c) c.textContent = lit + '/' + state.maxMemories;
 }
 
+// The text for a Prompt visit: an Appendix One swap if one applies, else the book's.
+var ALT_LISTS = null;
+function altLists() {
+    if (!ALT_LISTS && typeof tyovAlt !== 'undefined') ALT_LISTS = { alt: tyovAlt, starts: tyovAltStarts, endings: tyovAltEndings };
+    return ALT_LISTS;
+}
+function promptTextFor(num, visits) {
+    var t = TYOV.altText((state.alts || {})[num], visits, altLists());
+    return t || getPromptText(promptDB, num, visits);
+}
+function altLabel(num, visits) {
+    var pick = (state.alts || {})[num];
+    if (!pick || !TYOV.altText(pick, visits, altLists())) return '';
+    return pick.kind === 'start' ? 'Alt. start ' + pick.id : pick.kind === 'end' ? 'Alt. ending ' + pick.id : 'Alt. ' + pick.id.replace('-2', '′') + getTier(visits);
+}
+
+// Appendix One: swap tonight's Prompt for an alternative ("use one of these
+// in place of that number"). Offered on the Read beat.
+function openAltPicker() {
+    var p = state.currentPrompt, v = state.promptVisits[p] || 1;
+    var lists = altLists();
+    if (!lists || p < 1) return;
+    var used = Object.keys(state.alts || {}).filter(function (k) { return +k !== p && state.alts[k].kind === 'alt'; })
+        .map(function (k) { return state.alts[k].id; });
+    var all = TYOV.altChoices(p, v, lists, used);
+    var picks = p >= 72 ? all : TYOV.pickSuggestions(all, 4);
+    setText('editSheetTitle', p >= 72 ? 'Choose another ending' : 'Choose an alternative Prompt');
+    editCtx = null;
+    el('editSheetBody').innerHTML = '<p class="section-help is-open">' + (p >= 72
+            ? 'Appendix One offers other endings. The game still ends.'
+            : 'Appendix One: use one of these in place of Prompt ' + p + '. Its later entries follow your next visits here.') + '</p>' +
+        picks.map(function (c) {
+            var lab = c.kind === 'start' ? 'Start ' + c.id : c.kind === 'end' ? 'Ending ' + c.id : 'Alt. ' + c.id.replace('-2', '′');
+            return '<button type="button" class="tp-row alt-row" onclick="useAlt(\'' + c.kind + '\',\'' + c.id + '\')"><span><b>' + escapeHtml(lab) + '.</b> ' + escapeHtml(c.t) + '</span></button>';
+        }).join('') +
+        '<div class="sheet-actions">' + (p < 72 ? '<button class="btn-strike" onclick="openAltPicker()">Other ideas</button>' : '') +
+        ((state.alts || {})[p] ? '<button class="btn-strike" onclick="useAlt(null)">Back to the book’s Prompt</button>' : '') +
+        '<button class="btn-strike" onclick="closeEditSheet()">Cancel</button></div>';
+    openEditSheetEl();
+}
+function useAlt(kind, id) {
+    var p = state.currentPrompt, v = state.promptVisits[p] || 1;
+    pushUndo();
+    state.alts = state.alts || {};
+    if (kind) {
+        state.alts[p] = { kind: kind, id: String(id) };
+        if (kind !== 'alt') state.alts[p].visit = v;
+    } else delete state.alts[p];
+    closeEditSheet();
+    updatePromptDisplay(p, v);
+    state.display.promptResult = 'Proceed to Prompt ' + p + getTier(v) + (altLabel(p, v) ? ' (' + altLabel(p, v) + ')' : '');
+    applyDisplay();
+    state.turn = { stage: 'reveal', done: [] };
+    updatePromptMeta();
+    renderNight();
+    persist();
+    announce(state.display.promptText);
+}
+
 function updatePromptDisplay(promptNum, visits) {
-    state.display.promptText = getPromptText(promptDB, promptNum, visits);
+    state.display.promptText = promptTextFor(promptNum, visits);
     el('promptTextDisplay').innerText = state.display.promptText;
     turnPage();
 }
@@ -3859,6 +3919,12 @@ function renderNight() {
     if (rw) {
         rw.hidden = !(state.gameOver && art);
         if (art) rw.textContent = (state.rewrittenEnding || '').trim() ? 'Change your rewritten ending' : 'Rewrite the ending (you hold ' + (art.text || 'the artifact') + ')';
+    }
+    var ab = el('altBtn');
+    if (ab) {
+        var al = altLabel(state.currentPrompt, state.promptVisits[state.currentPrompt] || 1);
+        ab.hidden = state.currentPrompt < 1 || !altLists();
+        ab.textContent = (state.currentPrompt >= 72 ? 'Choose another ending' : 'Choose an alternative Prompt') + (al ? ' · now ' + al : '');
     }
     var rb = el('btnRoll');
     if (rb) {

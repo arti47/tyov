@@ -1613,7 +1613,7 @@ function symaSwapPrompt() {
     setText('editSheetTitle', 'Choose another Prompt');
     el('editSheetBody').innerHTML = '<p class="section-help is-open">The book lets you cover any Prompt you would rather not play with an alternative from the same tier.</p>' +
         picks.map(function (a) {
-            return '<button type="button" class="tp-row alt-row" onclick="symaUseAlt(' + a.n + ')"><b>' + a.n + '.</b> ' + escapeHtml(a.t) + '</button>';
+            return '<button type="button" class="tp-row alt-row" onclick="symaUseAlt(' + a.n + ')"><span><b>' + a.n + '.</b> ' + escapeHtml(a.t) + '</span></button>';
         }).join('') +
         '<div class="sheet-actions"><button class="btn-strike" onclick="symaSwapPrompt()">Other ideas</button>' +
         (syma.alts[syma.prompt + tier] ? '<button class="btn-strike" onclick="symaUseAlt(0)">Back to the original</button>' : '') +

@@ -49,6 +49,39 @@
         return t;
     }
 
+    // Appendix One: "use one of these in place of that number." `pick` is a
+    // Prompt's swap ({ kind: 'alt'|'start'|'end', id, visit? }). An
+    // alternative's entries follow the visits (a, b, c); a start/ending
+    // replaces only the visit it was chosen on. Returns null when the swap
+    // has nothing for this visit (the book's Prompt applies).
+    function altText(pick, visits, lists) {
+        if (!pick || !lists) return null;
+        if (pick.kind === 'alt') {
+            var a = (lists.alt || []).filter(function (x) { return x.id === pick.id; })[0];
+            return a ? (a.e[getTier(visits)] || null) : null;
+        }
+        if (pick.visit !== visits) return null;
+        var l = pick.kind === 'start' ? lists.starts : lists.endings;
+        var o = (l || []).filter(function (x) { return x.n === pick.id; })[0];
+        return o ? o.t : null;
+    }
+    // Swap candidates for Prompt `num` on visit `visits`: endings for the
+    // game-over Prompts (72-80; only those that end the game — ending E's
+    // "second season" is not offered), the starting alternatives (plus the rest) on
+    // Prompt 1's first visit, else alternatives that have an entry for this
+    // visit and aren't already swapped in elsewhere.
+    function altChoices(num, visits, lists, used) {
+        used = used || [];
+        if (num >= 72) return (lists.endings || []).filter(function (o) { return /game is over/i.test(o.t); }).map(function (o) { return { kind: 'end', id: o.n, t: o.t }; });
+        var tier = getTier(visits);
+        var out = (lists.alt || []).filter(function (a) { return a.e[tier] && used.indexOf(a.id) === -1; })
+            .map(function (a) { return { kind: 'alt', id: a.id, t: a.e[tier] }; });
+        if (num === 1 && visits === 1) {
+            out = (lists.starts || []).map(function (o) { return { kind: 'start', id: o.n, t: o.t }; }).concat(out);
+        }
+        return out;
+    }
+
     // Minimal, XSS-safe markdown: escapes first, then applies **bold**/*italic*/newlines.
     function parseMarkdown(text) {
         if (!text) return '';
@@ -445,6 +478,7 @@
             currentPrompt: 0,
             nextPrompt: 0,
             rewrittenEnding: '',
+            alts: {},
             promptVisits: {},
             futureTriggers: [],
             namesHistory: [],
@@ -527,6 +561,16 @@
         s.nextPrompt = np >= 1 && np <= 80 ? np : 0;
         // 10b: an ending rewritten while holding the artifact.
         s.rewrittenEnding = typeof s.rewrittenEnding === 'string' ? s.rewrittenEnding : '';
+        // Appendix One swaps: { promptNum: { kind, id, visit? } }
+        var alts = {};
+        if (s.alts && typeof s.alts === 'object') Object.keys(s.alts).forEach(function (k) {
+            var v = s.alts[k];
+            if (v && (v.kind === 'alt' || v.kind === 'start' || v.kind === 'end') && v.id != null) {
+                alts[k] = { kind: v.kind, id: String(v.id) };
+                if (v.visit) alts[k].visit = Number(v.visit) || 1;
+            }
+        });
+        s.alts = alts;
         return s;
     }
 
@@ -854,6 +898,8 @@
         getTier: getTier,
         getPromptText: getPromptText,
         nextOpenPrompt: nextOpenPrompt,
+        altText: altText,
+        altChoices: altChoices,
         parseMarkdown: parseMarkdown,
         rollDice: rollDice,
         resolveTraitAction: resolveTraitAction,
