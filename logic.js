@@ -662,6 +662,17 @@
         return out;
     }
 
+    // Shared-Vampire play: whose turn is next — the next player round the
+    // table whose story hasn't ended (wrapping), or -1 if nobody is left.
+    function symaNextTurn(players, cur) {
+        var n = (players || []).length;
+        for (var k = 1; k <= n; k++) {
+            var i = ((cur || 0) + k) % n;
+            if (!players[i].out) return i;
+        }
+        return -1;
+    }
+
     // Entries per Prompt: 1–85 have a/b/c, 86–93 two, 94–95 one.
     function symaEntriesFor(n) { return n <= 85 ? 3 : n <= 93 ? 2 : 1; }
 
@@ -813,6 +824,7 @@
         symaWorm: symaWorm,
         symaWormCell: symaWormCell,
         symaReminders: symaReminders,
+        symaNextTurn: symaNextTurn,
         symaWormNormalize: symaWormNormalize
     };
 

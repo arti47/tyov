@@ -19,7 +19,7 @@
    openEditSheetEl, closeEditSheet, dieFace, playDawn, checked, setChecked, syncNameDisplay,
    rollMeaning, meaningTable, symaPrompts, symaAlt, symaIdeaPacks, TYOV, readSlots, writeSlots, sigilHtml, showWizard,
    activeSlotId, SAVE_KEY, collectSettings, applySettingsObj, closeOverlay, openOverlay, isGameLoaded:writable,
-   updatePromptBanner */
+   updatePromptBanner, closeKeeper */
 
 var activeGame = 'tyov';
 var syma = null;
@@ -48,22 +48,36 @@ function symaDefault() {
         nights: [], lasting: [], proxy: false, rtn: false, ended: null, became: false,
         opts: { speedrun: false, becomeAfter: 0, worm: null },
         victims: [], alts: {}, nextRoll: null, settings: {}, activeTab: 'play',
-        dying: false, rtnDone: [], rtnRolling: false, reminders: []
+        dying: false, rtnDone: [], rtnRolling: false, reminders: [],
+        players: [], cur: 0
     };
 }
 
 // Repair a loaded save (missing fields, bad values) without losing writing.
-function symaNormalize(d) {
-    var s = symaDefault();
-    d = d || {};
-    Object.keys(s).forEach(function (k) { if (d[k] !== undefined) s[k] = d[k]; });
-    s.game = 'syma';
-    s.arcs = (Array.isArray(s.arcs) ? s.arcs : []).map(function (a) {
+function symaNormArcs(arcs) {
+    return (Array.isArray(arcs) ? arcs : []).map(function (a) {
         return { id: a.id || symaId(), exps: (a.exps || []).map(function (x) {
             return { id: x.id || symaId(), type: TYOV.SYMA_TYPES.indexOf(x.type) !== -1 ? x.type : 'life',
                 text: String(x.text || ''), struck: !!x.struck, night: x.night || 0 };
         }) };
     });
+}
+
+function symaNormalize(d) {
+    var s = symaDefault();
+    d = d || {};
+    Object.keys(s).forEach(function (k) { if (d[k] !== undefined) s[k] = d[k]; });
+    s.game = 'syma';
+    s.arcs = symaNormArcs(s.arcs);
+    // Shared-Vampire play: everyone's sheet lives in `players`; the current
+    // player's sheet is also mirrored at the top level (arcs, skulls, …) so the
+    // rest of the game code works on whoever's turn it is.
+    s.players = (Array.isArray(s.players) ? s.players : []).map(function (p) {
+        return { id: p.id || symaId(), name: String(p.name || ''), arcs: symaNormArcs(p.arcs),
+            skulls: Math.max(0, Number(p.skulls) || 0), survived: Number(p.survived) || 0,
+            victims: Array.isArray(p.victims) ? p.victims : [], became: !!p.became, out: !!p.out };
+    });
+    s.cur = s.players.length ? Math.max(0, Math.min(s.players.length - 1, Number(s.cur) || 0)) : 0;
     s.rels = (Array.isArray(s.rels) ? s.rels : []).map(function (r) {
         return { id: r.id || symaId(), name: String(r.name || ''), pronouns: String(r.pronouns || ''),
             desc: String(r.desc || ''), kind: r.kind || 'mundane', skulls: Math.max(0, Number(r.skulls) || 0), gone: !!r.gone };
@@ -83,6 +97,7 @@ function symaPersist() {
     if (!syma) return;
     syma.currentName = val('currentName');
     syma.settings = collectSettings();
+    symaSyncCur();
     try {
         localStorage.setItem(SAVE_KEY, JSON.stringify(syma));
         symaTouchSlot();
@@ -155,13 +170,37 @@ var SYMA_SETUP_QUESTIONS = [
     'What strange thing did you witness that involved the Vampire?',
     'How did you meet the Vampire, not yet knowing what they are?'
 ];
-function symaStartSetup() {
+var symaSetupMode = 'new'; // 'new' | 'add' (another player at the table)
+function symaStartSetup(mode) {
+    symaSetupMode = mode === 'add' ? 'add' : 'new';
     symaPack = null;
-    syma = symaDefault();
+    if (symaSetupMode === 'new') syma = symaDefault();
     symaEnterMode();
-    el('symaSetup').style.display = 'flex';
-    symaSetupRelRows(3);
+    var ov = el('symaSetup');
+    ov.classList.toggle('is-adding', symaSetupMode === 'add');
+    // A fresh deck for each player.
+    Array.prototype.forEach.call(ov.querySelectorAll('#symaCards input[type="text"], #symaCards textarea'), function (f) { f.value = ''; });
+    Array.prototype.forEach.call(ov.querySelectorAll('input[name="symaMeetArc"]'), function (f) { f.checked = false; });
+    var q = el('symaMeetQ');
+    if (q) q.textContent = '';
+    if (symaSetupMode === 'add' && syma.setting) {
+        setVal('symaSetting', syma.setting);
+        // Same world for everyone at the table.
+        symaPack = (typeof symaIdeaPacks !== 'undefined' ? symaIdeaPacks : []).filter(function (p) { return p.label === syma.setting; })[0] || null;
+    }
+    ov.style.display = 'flex';
+    symaSetupRelRows(symaSetupMode === 'add' ? 1 : 3);
     symaSetupGo(0);
+}
+function symaAddPlayer() {
+    if (typeof closeKeeper === 'function') closeKeeper();
+    symaPushUndo();
+    symaSyncCur();
+    symaStartSetup('add');
+}
+function symaCancelAdd() {
+    el('symaSetup').style.display = 'none';
+    symaSetupMode = 'new';
 }
 function symaSetupCards() { return document.querySelectorAll('#symaCards .wiz-card'); }
 function symaSetupGo(i) {
@@ -195,7 +234,7 @@ function symaSetupNext() {
         if (!document.querySelector('input[name="symaMeetArc"]:checked')) { setText('symaErr', 'Choose which Life the meeting grows from.'); return; }
         if (!val('symaMeetText').trim()) { setText('symaErr', 'Write how you meet the Vampire.'); return; }
     } else if (step === 'rels') {
-        if (symaSetupRels().length < 3) { setText('symaErr', 'Name at least three people.'); return; }
+        if (symaSetupMode !== 'add' && symaSetupRels().length < 3) { setText('symaErr', 'Name at least three people.'); return; }
     } else {
         var req = card.querySelectorAll('[data-req]');
         for (var i = 0; i < req.length; i++) {
@@ -349,17 +388,42 @@ function symaRenderSetupReview() {
     html += '<div class="rv-arc"><b>People</b><p>' + symaSetupRels().map(function (r) { return escapeHtml(r.name); }).join(' · ') + '</p></div>';
     el('symaReview').innerHTML = html;
 }
-function symaFinishSetup() {
-    syma = symaDefault();
-    syma.currentName = val('symaName').trim() || 'You';
-    syma.setting = val('symaSetting').trim();
+function symaSetupArcs() {
     var meet = Number((document.querySelector('input[name="symaMeetArc"]:checked') || {}).value || 1);
     var type = (document.querySelector('input[name="symaMeetType"]:checked') || {}).value || 'secret';
+    var arcs = [];
     for (var n = 1; n <= 4; n++) {
         var arc = { id: symaId(), exps: [{ id: symaId(), type: 'life', text: val('symaLife' + n).trim(), night: 0 }] };
         if (n === meet) arc.exps.push({ id: symaId(), type: type, text: val('symaMeetText').trim(), night: 0 });
-        syma.arcs.push(arc);
+        arcs.push(arc);
     }
+    return arcs;
+}
+// Another player joins: their own Character, Arcs and 2 Skulls; their people
+// join the shared cast.
+function symaFinishAddPlayer() {
+    symaSyncCur();
+    if (!syma.players.length) syma.players.push(symaPlayerFromTop());
+    var p = { id: symaId(), name: val('symaName').trim() || 'Player ' + (syma.players.length + 1), arcs: symaSetupArcs(),
+        skulls: 2, survived: 0, victims: [], became: false, out: false };
+    syma.players.push(p);
+    symaSetupRels().forEach(function (r) {
+        syma.rels.push({ id: symaId(), name: r.name, pronouns: r.pronouns, desc: r.desc, kind: 'mundane', skulls: 2, gone: false });
+    });
+    el('symaSetup').style.display = 'none';
+    symaSetupMode = 'new';
+    symaLoadPlayer(syma.cur);
+    symaRenderAll();
+    symaPersist();
+    toast(p.name + ' joins the table. Turns go round after each night.', 'info');
+}
+
+function symaFinishSetup() {
+    if (symaSetupMode === 'add') { symaFinishAddPlayer(); return; }
+    syma = symaDefault();
+    syma.currentName = val('symaName').trim() || 'You';
+    syma.setting = val('symaSetting').trim();
+    syma.arcs = symaSetupArcs();
     syma.rels = symaSetupRels().map(function (r) {
         return { id: symaId(), name: r.name, pronouns: r.pronouns, desc: r.desc, kind: 'mundane', skulls: 2, gone: false };
     });
@@ -377,6 +441,39 @@ function symaFinishSetup() {
     showTab('play');
     symaPersist();
     toast('The Death Die is in the Coffin. You won’t see it until a Prompt says so.', 'info');
+}
+
+// --- Shared-Vampire play (the book's multiplayer framework 2) ---------------
+// One Prompt track, one Coffin, one cast of Relationships; each player has a
+// Character with their own Arcs and Skulls. Turns pass after each night.
+function symaIsMulti() { return !!(syma && syma.players && syma.players.length > 1); }
+function symaPlayerFromTop() {
+    return { id: symaId(), name: syma.currentName, arcs: syma.arcs, skulls: syma.skulls, survived: syma.survived,
+        victims: syma.victims, became: syma.became, out: false };
+}
+function symaSyncCur() {
+    if (!syma || !syma.players || !syma.players.length) return;
+    var p = syma.players[syma.cur];
+    if (!p) return;
+    p.name = syma.currentName; p.arcs = syma.arcs; p.skulls = syma.skulls;
+    p.survived = syma.survived; p.victims = syma.victims; p.became = syma.became;
+}
+function symaLoadPlayer(i) {
+    var p = syma.players[i];
+    if (!p) return;
+    syma.cur = i;
+    syma.currentName = p.name; syma.arcs = p.arcs; syma.skulls = p.skulls;
+    syma.survived = p.survived || 0; syma.victims = p.victims || []; syma.became = !!p.became;
+    setVal('currentName', p.name);
+    syncNameDisplay();
+}
+// Pass the turn to the next player still in the story. False if none is left.
+function symaNextPlayer() {
+    symaSyncCur();
+    var i = TYOV.symaNextTurn(syma.players, syma.cur);
+    if (i < 0) return false;
+    symaLoadPlayer(i);
+    return true;
 }
 
 // --- Prompt text --------------------------------------------------------------
@@ -456,6 +553,15 @@ function symaRenderNight() {
         lr.innerHTML = syma.lasting.map(function (t) { return '<li>' + ico('i-bell') + escapeHtml(t) + '</li>'; }).join('');
     }
     symaRenderReminders();
+    var tc = el('symaTurn');
+    if (tc) {
+        tc.hidden = !symaIsMulti() || !!syma.ended;
+        if (symaIsMulti()) {
+            tc.innerHTML = syma.players.map(function (p, i) {
+                return '<span class="turn-p' + (i === syma.cur ? ' is-now' : '') + (p.out ? ' is-out' : '') + '">' + escapeHtml(p.name || '?') + '</span>';
+            }).join('');
+        }
+    }
     if (stage === 'roll') symaRenderRollStage();
     if (stage === 'read') symaRenderRead();
     if (stage === 'do') symaRenderDo();
@@ -472,9 +578,11 @@ function symaRenderNight() {
 }
 
 function symaRenderRollStage() {
-    setText('symaRollNote', syma.prompt > 0
+    var note = syma.prompt > 0
         ? (syma.nextRoll ? 'This roll is special: ' + syma.nextRoll.note : 'Roll to see what the Vampire does next.')
-        : 'Your first roll counts from Prompt ' + syma.start + '.');
+        : 'Your first roll counts from Prompt ' + syma.start + '.';
+    if (symaIsMulti()) note = syma.currentName + '’s turn — pass the device and roll. ' + note;
+    setText('symaRollNote', note);
     var w = syma.opts.worm;
     var wn = el('symaWormNote');
     if (wn) {
@@ -1053,7 +1161,8 @@ function symaKeepWrite() {
 function symaFinishNight(rec, silent) {
     if (rec || syma.prompt) {
         syma.nights.push({ prompt: syma.prompt, tier: syma.turn.tier, option: syma.turn.option,
-            text: rec ? rec.text : '', type: rec ? rec.type : '', arc: rec ? rec.arc : 0 });
+            text: rec ? rec.text : '', type: rec ? rec.type : '', arc: rec ? rec.arc : 0,
+            player: symaIsMulti() ? syma.currentName : '' });
     }
     var wasZero = !!syma.turn.zero;
     syma.turn = { stage: 'roll', tier: null, option: null, done: [], change: 0, free: false, roll: '' };
@@ -1063,7 +1172,16 @@ function symaFinishNight(rec, silent) {
         symaEndGame('You reached the end of the Worm.');
         return;
     }
-    if (syma.dying) { syma.dying = false; symaEndGame('The Coffin was checked and the Vampire ended your story.', true); return; }
+    if (syma.dying && symaIsMulti()) {
+        // One Character's story ends; the table plays on while anyone is left.
+        syma.dying = false;
+        symaSyncCur();
+        var gone = syma.players[syma.cur];
+        gone.out = true;
+        if (symaNextPlayer()) toast(gone.name + '’s story ends. ' + syma.currentName + ' plays on.', 'warn');
+        else { symaEndGame('The Coffin has claimed everyone at the table.', true); return; }
+    } else if (syma.dying) { syma.dying = false; symaEndGame('The Coffin was checked and the Vampire ended your story.', true); return; }
+    else if (symaIsMulti() && !silent) symaNextPlayer();
     symaRenderAll();
     symaPersist();
     if (!silent) { setPageScroll(0); if (typeof playDawn === 'function') playDawn(); }
@@ -1146,6 +1264,16 @@ function symaRenderYou() {
         { k: 'lasting', icon: 'i-bell', n: syma.lasting.length, label: 'Lasting rules' }
     ];
     if (syma.opts.worm) tiles.push({ k: 'worm', icon: 'i-shuffle', n: Math.min(syma.nights.length, syma.opts.worm.len) + '/' + syma.opts.worm.len, label: 'The Worm' });
+    var tb = el('symaTable');
+    if (tb) {
+        tb.innerHTML = (symaIsMulti() ? '<h3 class="sub-head">At the table</h3><ul class="table-list">' + syma.players.map(function (p, i) {
+            var sk = i === syma.cur ? syma.skulls : p.skulls;
+            return '<li class="' + (i === syma.cur ? 'is-now' : '') + (p.out ? ' is-out' : '') + '"><b>' + escapeHtml(p.name || '?') + '</b>' +
+                (p.out ? '<span class="table-out">story ended</span>' : symaSkullsHtml(sk, 'skulls-sm')) +
+                (i === syma.cur ? '<span class="table-now">turn</span>' : '') + '</li>';
+        }).join('') + '</ul>' : '') +
+        '<button type="button" class="add-btn" onclick="symaAddPlayer()">' + ico('i-person-plus') + ' Add a player</button>';
+    }
     el('symaTiles').innerHTML = tiles.map(function (t) {
         return '<button type="button" class="v-tile" onclick="symaOpenRoom(\'' + t.k + '\')">' + ico(t.icon, 'v-tile-ico') +
             '<span class="v-tile-n">' + t.n + '</span><span class="v-tile-label">' + t.label + '</span></button>';
@@ -1373,16 +1501,25 @@ function symaWormRemove(k, i) {
 
 // ---- Chronicle: the Arcs, and the nights ----
 var symaChronView = 'arcs';
+var symaChronWho = null;
 function symaRenderChronicle() {
     var box = el('symaChron');
     if (!box || !syma) return;
     var seg = document.querySelectorAll('#symaChronSeg button');
     for (var i = 0; i < seg.length; i++) seg[i].classList.toggle('is-on', seg[i].getAttribute('data-v') === symaChronView);
     if (symaChronView === 'arcs') {
-        box.innerHTML = '<div class="arcs-scroll">' + syma.arcs.map(function (a, ai) {
+        symaSyncCur();
+        var multi = symaIsMulti();
+        var who = multi ? Math.max(0, Math.min(syma.players.length - 1, symaChronWho == null ? syma.cur : symaChronWho)) : 0;
+        var arcs = multi ? syma.players[who].arcs : syma.arcs;
+        var mine = !multi || who === syma.cur;
+        var picker = multi ? '<div class="seg chron-who">' + syma.players.map(function (p, i) {
+            return '<button type="button" class="' + (i === who ? 'is-on' : '') + '" onclick="symaChronWho = ' + i + '; symaRenderChronicle()">' + escapeHtml(p.name || '?') + '</button>';
+        }).join('') + '</div>' : '';
+        box.innerHTML = picker + '<div class="arcs-scroll">' + arcs.map(function (a, ai) {
             return '<section class="arc-col"><h3 class="arc-h">Arc ' + (ai + 1) + '</h3><ol class="arc-list">' + a.exps.map(function (x, xi) {
                 var bottom = xi === a.exps.length - 1;
-                return '<li class="xp' + (x.struck ? ' is-struck' : '') + (bottom ? ' is-bottom' : '') + '"><button type="button" class="xp-btn" onclick="symaEditExp(\'' + x.id + '\')">' +
+                return '<li class="xp' + (x.struck ? ' is-struck' : '') + (bottom ? ' is-bottom' : '') + '"><button type="button" class="xp-btn"' + (mine ? ' onclick="symaEditExp(\'' + x.id + '\')"' : ' disabled') + '>' +
                     '<span class="xp-tag xp-' + x.type + '">' + symaTypeLabel(x.type) + '</span>' +
                     (x.night ? '<span class="xp-night">night ' + x.night + '</span>' : '<span class="xp-night">before</span>') +
                     '<span class="xp-text">' + escapeHtml(x.text) + '</span></button></li>';
@@ -1392,7 +1529,7 @@ function symaRenderChronicle() {
         box.innerHTML = syma.nights.length ? '<ol class="timeline">' + syma.nights.map(function (n, i) {
             var key = TYOV.promptVignette(symaEntry(n.prompt, n.tier).text);
             return '<li class="tl-node"><details><summary><span class="tl-seal">' + n.prompt + '<i>' + n.tier + '</i></span>' +
-                '<span class="tl-night">Night ' + (i + 1) + (n.type ? ' · ' + symaTypeLabel(n.type) + (n.arc ? ' in Arc ' + n.arc : '') : '') +
+                '<span class="tl-night">Night ' + (i + 1) + (n.player ? ' · ' + escapeHtml(n.player) : '') + (n.type ? ' · ' + symaTypeLabel(n.type) + (n.arc ? ' in Arc ' + n.arc : '') : '') +
                 '<svg class="tl-art" aria-hidden="true" viewBox="0 0 160 56"><use href="#art-v-' + key + '"/></svg></span>' +
                 '<span class="tl-excerpt">' + escapeHtml((n.text || '—').slice(0, 130)) + '</span></summary>' +
                 '<div class="tl-full">' + escapeHtml(n.text || '') + '</div></details></li>';
@@ -1500,15 +1637,20 @@ function symaKeeperRtn() { symaStartRtn(0); }
 function symaExportMarkdown() {
     var md = '# ' + (syma.currentName || 'Unnamed') + ' — So You’ve Met a Thousand Year Old Vampire\n\n';
     if (syma.setting) md += '*' + syma.setting + '*\n\n';
-    syma.arcs.forEach(function (a, i) {
-        md += '## Arc ' + (i + 1) + '\n\n';
-        a.exps.forEach(function (x) { md += '- **' + symaTypeLabel(x.type) + ':** ' + (x.struck ? '~~' + x.text + '~~' : x.text) + '\n'; });
-        md += '\n';
+    symaSyncCur();
+    var sheets = symaIsMulti() ? syma.players : [{ name: '', arcs: syma.arcs }];
+    sheets.forEach(function (p) {
+        if (p.name) md += '# ' + p.name + (p.out ? ' (story ended)' : '') + '\n\n';
+        p.arcs.forEach(function (a, i) {
+            md += '## Arc ' + (i + 1) + '\n\n';
+            a.exps.forEach(function (x) { md += '- **' + symaTypeLabel(x.type) + ':** ' + (x.struck ? '~~' + x.text + '~~' : x.text) + '\n'; });
+            md += '\n';
+        });
     });
     md += '## Relationships\n\n';
     syma.rels.forEach(function (r) { md += '- ' + r.name + (r.pronouns ? ' (' + r.pronouns + ')' : '') + ', ' + r.skulls + ' Skulls' + (r.desc ? ' — ' + r.desc : '') + (r.gone ? ' *(gone)*' : '') + '\n'; });
     md += '\n## Nights\n\n';
-    syma.nights.forEach(function (n, i) { md += (i + 1) + '. Prompt ' + n.prompt + n.tier + (n.type ? ' — ' + symaTypeLabel(n.type) : '') + (n.text ? ': ' + n.text : '') + '\n'; });
+    syma.nights.forEach(function (n, i) { md += (i + 1) + '. ' + (n.player ? n.player + ', ' : '') + 'Prompt ' + n.prompt + n.tier + (n.type ? ' — ' + symaTypeLabel(n.type) : '') + (n.text ? ': ' + n.text : '') + '\n'; });
     var blob = new Blob([md], { type: 'text/markdown' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);

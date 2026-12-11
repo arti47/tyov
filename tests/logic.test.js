@@ -534,3 +534,16 @@ test('SYMA: timed instructions become reminders', () => {
     assert.deepStrictEqual(symaReminders('The Vampire will be dissatisfied for the rest of the game.'), []);
     assert.strictEqual(symaEffects('Begin counting at Prompt Fifteen when you roll for your next Prompt.').countFrom, 15);
 });
+
+test('SYMA: shared-Vampire turns go round the players still in the story', () => {
+    const { symaNextTurn } = require('../logic.js');
+    const ps = [{ out: false }, { out: false }, { out: false }];
+    assert.strictEqual(symaNextTurn(ps, 0), 1);
+    assert.strictEqual(symaNextTurn(ps, 2), 0);           // wraps
+    ps[1].out = true;
+    assert.strictEqual(symaNextTurn(ps, 0), 2);           // skips an ended story
+    ps[2].out = true;
+    assert.strictEqual(symaNextTurn(ps, 0), 0);           // the last one plays on
+    ps[0].out = true;
+    assert.strictEqual(symaNextTurn(ps, 0), -1);          // nobody left
+});

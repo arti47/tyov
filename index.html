@@ -399,6 +399,7 @@
                 <button type="button" class="btn-strike" id="symaBack" onclick="symaSetupBack()">Back</button>
                 <button type="button" id="symaNext" onclick="symaSetupNext()">Next</button>
             </div>
+            <button type="button" class="link-btn syma-cancel" onclick="symaCancelAdd()">Cancel adding a player</button>
         </div>
     </div>
 
@@ -466,6 +467,7 @@
             <li data-beat="do"><span>Do</span></li>
             <li data-beat="write"><span>Write</span></li>
         </ol>
+        <div class="turn-row" id="symaTurn" hidden></div>
         <div class="syma-status"><span id="symaSkullsTop"></span><span class="sr-only" id="symaSkullCount"></span></div>
         <ul class="lasting-rules" id="symaLasting" hidden></ul>
         <ul class="reminders" id="symaRemind" hidden></ul>
@@ -660,6 +662,7 @@
                     <p class="coffin-line" id="symaCoffinLine"></p>
                 </div>
                 <div id="symaTiles" class="v-tiles"></div>
+                <div id="symaTable" class="syma-table"></div>
             </div>
             <section class="syma-room v-room" data-room="rels" hidden>
                 <div class="room-head"><button type="button" class="room-back" onclick="symaOpenRoom(null)" aria-label="Back"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg></button><h2>Relationships</h2></div>
@@ -822,6 +825,7 @@
                     <button class="btn-small btn-strike" onclick="closeKeeper(); symaTellStory()">The Vampire Tells a Story</button>
                     <button class="btn-small btn-strike" onclick="closeKeeper(); symaKeeperRtn()">Return to Normal</button>
                     <button class="btn-small btn-strike" onclick="closeKeeper(); symaEndGame('You ended the story here.')">End the story here</button>
+                    <button class="btn-small btn-strike" onclick="symaAddPlayer()">Add a player (shared Vampire)</button>
                 </div>
                 <h3 class="sub-head">Optional rules</h3>
                 <div class="keeper-grid">

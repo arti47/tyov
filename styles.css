@@ -3370,3 +3370,24 @@ body.game-syma #panel-journal > :not(.syma-only) { display: none !important; }
 .reminders .mini { flex: 0 0 auto; width: 28px; padding: 2px 0; }
 .story-due { display: flex; gap: 6px; align-items: flex-start; font-size: 0.9rem; }
 .story-due .ico { width: 16px; height: 16px; color: var(--gold); flex: 0 0 auto; margin-top: 3px; }
+
+/* Shared-Vampire play */
+.turn-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 0 0 var(--sp-2); position: relative; z-index: 1; }
+.turn-row[hidden] { display: none; }
+.turn-p { padding: 3px 12px; border-radius: 999px; border: 1px solid var(--border-strong); font-family: var(--font-display); font-size: 0.75rem; letter-spacing: 0.08em; color: var(--ink-muted); }
+.turn-p.is-now { border-color: var(--gold); color: var(--bg); background: var(--gold); box-shadow: var(--shadow-glow); }
+.turn-p.is-out { text-decoration: line-through; opacity: 0.5; }
+.syma-table { margin-top: var(--sp-4); }
+.table-list { list-style: none; margin: 0 0 var(--sp-3); padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.table-list li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-2); }
+.table-list li b { flex: 1; font-family: var(--font-display); }
+.table-list li.is-now { border-color: var(--gold); }
+.table-list li.is-out { opacity: 0.55; }
+.table-now { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
+.table-out { font-size: 0.8rem; font-style: italic; color: var(--ink-muted); }
+.syma-table .add-btn { display: inline-flex; align-items: center; gap: 6px; }
+.syma-table .add-btn .ico { width: 16px; height: 16px; }
+.chron-who { margin-bottom: var(--sp-3); flex-wrap: wrap; }
+.syma-cancel { display: none; align-self: center; }
+#symaSetup.is-adding .syma-cancel { display: inline-flex; }
+#symaSetup.is-adding .syma-options { display: none; }
