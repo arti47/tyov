@@ -66,13 +66,13 @@
         return o ? o.t : null;
     }
     // Swap candidates for Prompt `num` on visit `visits`: endings for the
-    // game-over Prompts (72-80; only those that end the game — ending E's
-    // "second season" is not offered), the starting alternatives (plus the rest) on
+    // game-over Prompts (72-80; ending E is the "second season": the game
+    // goes on from Prompt 0), the starting alternatives (plus the rest) on
     // Prompt 1's first visit, else alternatives that have an entry for this
     // visit and aren't already swapped in elsewhere.
     function altChoices(num, visits, lists, used) {
         used = used || [];
-        if (num >= 72) return (lists.endings || []).filter(function (o) { return /game is over/i.test(o.t); }).map(function (o) { return { kind: 'end', id: o.n, t: o.t }; });
+        if (num >= 72) return (lists.endings || []).map(function (o) { return { kind: 'end', id: o.n, t: o.t }; });
         var tier = getTier(visits);
         var out = (lists.alt || []).filter(function (a) { return a.e[tier] && used.indexOf(a.id) === -1; })
             .map(function (a) { return { kind: 'alt', id: a.id, t: a.e[tier] }; });
@@ -431,7 +431,8 @@
         '91c': { add: ['loseMark'] }, '106b': { add: ['newSkill', 'kill'] },
         '106c': { add: ['rename'] }, '117a': { add: ['loseMark'] },
         '127a': { add: ['newCharacter'] }, '132a': { add: ['newCharacter'] },
-        '133a': { add: ['newCharacter'] }, 'startD': { add: ['allMortals'] }
+        '133a': { add: ['newCharacter'] }, 'startD': { add: ['allMortals'] },
+        'endE': { add: ['gainSlot3', 'newCharacter', 'newSkill', 'newResource'] }
     };
     // Steps for an Appendix One entry: the general reader plus ALT_FIXES[key].
     function altActions(text, key) {
@@ -440,7 +441,7 @@
         (fx.drop || []).forEach(function (a) { var i = out.indexOf(a); if (i !== -1) out.splice(i, 1); });
         (fx.add || []).forEach(function (a) { if (out.indexOf(a) === -1) out.push(a); });
         // Alt-only steps (reverseMark, addD6) go last.
-        var order = PROMPT_ACTIONS.map(function (pa) { return pa[0]; }).concat(['reverseMark', 'addD6']);
+        var order = PROMPT_ACTIONS.map(function (pa) { return pa[0]; }).concat(['reverseMark', 'addD6', 'gainSlot3']);
         return out.sort(function (x, y) { return order.indexOf(x) - order.indexOf(y); });
     }
     function altFlags(text, key) {
@@ -526,6 +527,7 @@
             alts: {},
             reverseMark: '',
             nextRollAdd: false,
+            season: 1,
             promptVisits: {},
             futureTriggers: [],
             namesHistory: [],
@@ -622,6 +624,8 @@
         // a Mark lasts) and 55c (add the d6 on the next roll).
         s.reverseMark = typeof s.reverseMark === 'string' ? s.reverseMark : '';
         s.nextRollAdd = s.nextRollAdd === true;
+        // Alt. ending E starts a second "season" (and so on).
+        s.season = Math.max(1, Math.floor(Number(s.season)) || 1);
         return s;
     }
 
@@ -634,7 +638,7 @@
     // loss is part of the story); gain = what it creates "to reflect this"
     // (named after writing, from the answer).
     var STAGES = ['roll', 'reveal', 'obey', 'write', 'gain', 'remember'];
-    var GAIN_ACTIONS = ['newSkill', 'newResource', 'newCharacter', 'mark', 'gainSlot', 'reverseMark'];
+    var GAIN_ACTIONS = ['newSkill', 'newResource', 'newCharacter', 'mark', 'gainSlot', 'reverseMark', 'gainSlot3'];
 
     // Split promptActions() keys into the two beats.
     function splitActions(actions) {

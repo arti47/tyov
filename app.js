@@ -1544,8 +1544,10 @@ function promptTextFor(num, visits) {
 function altKey() {
     var p = state.currentPrompt, v = state.promptVisits[p] || 1, pick = (state.alts || {})[p];
     if (!pick || !TYOV.altText(pick, v, altLists())) return '';
-    return pick.kind === 'alt' ? pick.id + getTier(v) : pick.kind === 'start' ? 'start' + pick.id : '';
+    return pick.kind === 'alt' ? pick.id + getTier(v) : pick.kind + pick.id;
 }
+// Alt. ending E: "You live for another 1,000 years" — the game goes on.
+function seasonEnding() { return altKey() === 'endE'; }
 function curActions() { return TYOV.altActions(state.display.promptText, altKey()); }
 function curFlags() { return TYOV.altFlags(state.display.promptText, altKey()); }
 // Alt. 77a: time runs backwards while the chosen Mark is held.
@@ -1566,6 +1568,7 @@ function renderRollRule() {
     var r = el('rollRule');
     if (!r) return;
     var held = reverseMarkHeld(), bits = [];
+    if ((state.season || 1) > 1 && state.currentPrompt === 0) bits.push('Season ' + state.season + ': you begin again at Prompt 0. Prompts already used stay used.');
     if (state.nextRollAdd) bits.push('Next roll: d10 + d6.');
     else if (held) bits.push('While you bear “' + (held.text || 'that Mark') + '”, time runs backwards: d6 − d10. Replayed events swap losing and creating a Resource.');
     r.textContent = bits.join(' ');
@@ -1626,6 +1629,7 @@ function useAlt(kind, id) {
     applyDisplay();
     state.turn = { stage: 'reveal', done: [] };
     updatePromptMeta();
+    if (p >= 72) checkGameOver();
     renderNight();
     persist();
     announce(state.display.promptText);
@@ -1677,7 +1681,13 @@ function updatePromptMeta() {
 }
 
 function checkGameOver() {
-    var ending = state.currentPrompt >= 72 && state.currentPrompt <= 80;
+    var ending = state.currentPrompt >= 72 && state.currentPrompt <= 80 && !seasonEnding();
+    // Ending E swapped in on a game-over Prompt: the story is not over.
+    if (!ending && seasonEnding() && state.gameOver) {
+        state.gameOver = false;
+        state.display.promptResult = state.display.promptResult.replace(' [GAME OVER]', '');
+        setText('promptResult', state.display.promptResult);
+    }
     if (ending && !state.gameOver) {
         // Same reason as declareGameOver: nothing will archive it later.
         archiveJournal();
@@ -1728,7 +1738,8 @@ function rollAndMove() {
     playSound('dice');
     cue('roll');
 
-    if (state.currentPrompt === 0) state.currentPrompt = 1;
+    // The first roll counts from Prompt 1; a later season starts at Prompt 0 (ending E).
+    if (state.currentPrompt === 0 && (state.season || 1) < 2) state.currentPrompt = 1;
 
     if (state.nextPrompt) { goToPendingPrompt(); return; }
     var m = calculateMove();
@@ -2679,12 +2690,13 @@ function loseMemorySlot() {
 }
 
 // 52a: "Create an additional Memory slot".
-function gainMemorySlot() {
+function gainMemorySlot(n) {
+    n = n || 1;
     pushUndo();
-    state.maxMemories = state.maxMemories + 1;
+    state.maxMemories = state.maxMemories + n;
     updateMemoryCount();
     cue('gain');
-    toast('A new Memory slot. Max is now ' + state.maxMemories + '.', 'info');
+    toast((n > 1 ? n + ' new Memory slots' : 'A new Memory slot') + '. Max is now ' + state.maxMemories + '.', 'info');
     persist();
 }
 
@@ -3930,7 +3942,19 @@ function gotoBeat(stage) {
 // The night ends: the answer goes into the Chronicle and the next roll waits.
 function finishNight() {
     keepRoomMode = false;
+    var newSeason = seasonEnding();
     archiveJournal();
+    // Ending E: "play with the same Character starting at Prompt 0. Any
+    // Prompts which are filled in now stay filled in."
+    if (newSeason) {
+        state.season = (state.season || 1) + 1;
+        state.currentPrompt = 0;
+        state.display.promptResult = 'Season ' + state.season + ': roll from Prompt 0';
+        state.display.rollDetails = '';
+        state.display.promptText = '';
+        applyDisplay();
+        toast('A thousand years pass. Season ' + state.season + ' begins at Prompt 0.', 'info');
+    }
     renderJournalTab();
     state.turn = { stage: 'roll', done: [] };
     renderNight();
@@ -4045,8 +4069,12 @@ var STEP_CARDS = {
     unaging:      { icon: 'i-hourglass',   title: 'A mortal stops aging',   run: "showTraitPicker('unaging')", picker: true },
     dreamland:    { icon: 'i-moon',        title: 'Abandon this Earth (optional)', run: 'abandonEarth()', picker: true },
     reverseMark:  { icon: 'i-hourglass',   title: 'Time runs backwards while this Mark lasts', run: "showTraitPicker('reversemark')", picker: true },
+    gainSlot3:    { icon: 'i-flame',       title: 'Three more permanent Memory slots', run: 'gainMemorySlot(3)' },
     addD6:        { icon: 'i-die',         title: 'Next roll: add the d6',  run: 'setNextRollAdd()' }
 };
+
+// Step titles that say how many (alt. ending E: "two mortal Characters, two Resources, and two Skills").
+var ALT_TITLES = { endE: { newCharacter: 'Meet two new mortal Characters', newSkill: 'Gain two Skills', newResource: 'Gain two Resources' } };
 
 // Losses go on the Do beat (#stepCards), creations on the Gain beat (#gainCards).
 function renderStepCards() {
@@ -4066,7 +4094,7 @@ function fillStepCards(boxId, acts) {
             '<button type="button" class="step-main"' + (c.picker ? ' data-opens-picker' : '') +
                 ' onclick="' + c.run + (c.picker ? '' : '; markStep(\'' + a + '\', true)') + '">' +
                 '<svg class="ico step-ico" aria-hidden="true"><use href="#' + c.icon + '"/></svg>' +
-                '<span class="step-title">' + c.title + '</span></button>' +
+                '<span class="step-title">' + ((ALT_TITLES[altKey()] || {})[a] || c.title) + '</span></button>' +
             '<button type="button" class="step-tick" aria-pressed="' + isDone + '" aria-label="' + (isDone ? 'Mark not done' : 'Mark done') + '" ' +
                 'onclick="markStep(\'' + a + '\', ' + !isDone + ')"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></button>' +
             '</div>';

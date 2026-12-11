@@ -651,7 +651,7 @@ test('Appendix One alternatives: text, choices, normalisation', () => {
     assert.strictEqual(L.altText({ kind: 'start', id: 'A', visit: 1 }, 2, lists), null);
     assert.strictEqual(L.altText(null, 1, lists), null);
     const end = L.altChoices(75, 1, lists, []);
-    assert.deepStrictEqual(end.map(c => c.id), ['A', 'B', 'C', 'D']);
+    assert.deepStrictEqual(end.map(c => c.id), ['A', 'B', 'C', 'D', 'E']);
     assert.ok(end.every(c => c.kind === 'end'));
     const one = L.altChoices(1, 1, lists, []);
     assert.strictEqual(one.filter(c => c.kind === 'start').length, 5);
@@ -667,10 +667,11 @@ test('Appendix One step audit: ALT_FIXES keys, known steps, spot checks', () => 
     const L = require('../logic.js');
     const { tyovAlt, tyovAltStarts } = require('../data-alt.js');
     const known = ['allMortals', 'check', 'loseSkill', 'lose', 'kill', 'newSkill', 'newResource', 'newCharacter', 'mark', 'loseMark', 'memory',
-        'toImmortal', 'charToResource', 'editMemory', 'editTrait', 'gainSlot', 'rename', 'dreamland', 'unaging', 'reverseMark', 'addD6'];
+        'toImmortal', 'charToResource', 'editMemory', 'editTrait', 'gainSlot', 'rename', 'dreamland', 'unaging', 'reverseMark', 'addD6', 'gainSlot3'];
     const texts = {};
     tyovAlt.forEach(a => Object.keys(a.e).forEach(k => { texts[a.id + k] = a.e[k]; }));
     tyovAltStarts.forEach(o => { texts['start' + o.n] = o.t; });
+    texts.endE = require('../data-alt.js').tyovAltEndings[4].t;
     Object.keys(L.ALT_FIXES).forEach(k => assert.ok(texts[k], 'fix key ' + k + ' names an entry'));
     Object.keys(texts).forEach(k => L.altActions(texts[k], k).forEach(a => assert.ok(known.includes(a), k + ': ' + a)));
     const has = (k, want, not) => {
@@ -684,6 +685,9 @@ test('Appendix One step audit: ALT_FIXES keys, known steps, spot checks', () => 
     has('77a', ['mark', 'newSkill'], ['lose']);
     has('106b', ['newSkill', 'kill']);
     has('startD', ['mark', 'allMortals']);
+    has('endE', ['gainSlot3', 'newCharacter', 'newSkill', 'newResource']);
+    assert.strictEqual(L.normalizeState(Object.assign(L.defaultState(), { season: '2' })).season, 2);
+    assert.strictEqual(L.normalizeState(Object.assign(L.defaultState(), { season: -3 })).season, 1);
     assert.strictEqual(L.altFlags(texts['46b'], '46b').noExperience, true);
     assert.strictEqual(L.altFlags(texts['46a'], '46a').noExperience, false);
     assert.deepStrictEqual(L.altActions('Check a Skill.', ''), L.promptActions('Check a Skill.'));

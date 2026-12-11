@@ -86,7 +86,7 @@ npm run lint      # ESLint (needs `npm install` first; no network = skip)
 | `assets/dice.wav`, `assets/page.wav` | Bundled, precached sound effects (dice roll, page turn) — local so audio works offline. Generated lightweight WAVs. |
 | `assets/icon-192.png`, `assets/icon-512.png`, `assets/icon-180.png` | PWA / home-screen icons (192 & 512 for the manifest incl. `maskable`; 180 for the iOS `apple-touch-icon`). Generated PNGs (blood-red field, dark moon, white fangs). |
 | `manifest.json` | PWA manifest: name/short_name/description, `start_url`/`scope`/`id` (all relative so it works under a Pages subpath), `standalone`, colors, and PNG icons (`any` + `maskable`). Drives "Add to Home Screen". |
-| `sw.js` | Service worker. `CACHE_NAME` = `vampire-chronicle-v64`. Precaches assets (incl. `assets/*.wav`, `assets/icon-*.png` and `assets/fonts/*.woff2`), deletes old caches on activate, network-first for navigations + same-origin html/js/css/json (avoids version skew), stale-while-revalidate for other assets. **Does not `skipWaiting()` on install** — it waits so the page can offer "tap to update", and calls `skipWaiting()` only on a `SKIP_WAITING` message. |
+| `sw.js` | Service worker. `CACHE_NAME` = `vampire-chronicle-v65`. Precaches assets (incl. `assets/*.wav`, `assets/icon-*.png` and `assets/fonts/*.woff2`), deletes old caches on activate, network-first for navigations + same-origin html/js/css/json (avoids version skew), stale-while-revalidate for other assets. **Does not `skipWaiting()` on install** — it waits so the page can offer "tap to update", and calls `skipWaiting()` only on a `SKIP_WAITING` message. |
 | `.github/workflows/pages.yml` | GitHub Actions workflow: on push to `main`, runs `npm test` then deploys the repo root to **GitHub Pages**. Requires Pages Source = "GitHub Actions" (one-time repo setting). |
 | `.github/workflows/ci.yml` | CI workflow: on push to `main` and on PRs, runs `npm ci` → `npm test` → `npm run lint`. |
 | `tests/logic.test.js` | Unit tests for `logic.js` (escaping, tiers, prompt text, markdown, dice, `resolveTraitAction`, `rollMeaning`, `pickSuggestions`, `fillTemplate`, `traitForms`, `candleStates`, `trackMarks`, `monogram`, `promptActions`, the turn stages (`nextStage`/`prevStage`/`normTurn`/`splitActions`), reminders/`countFrom`, Appendix One `altText`/`altChoices`/`altActions`/`ALT_FIXES` + the data's shape, `promptVignette` (incl. every Prompt maps to a known picture), `eraFor`, state normalization `normalizeState`/`normMem`/`defaultState`, the second game's idea packs, and the second game: change parsing, effects, travel, tiers, the bottom-of-Arc rule, the Coffin, the Worm (generated and hand-made), and a check that all 95 Prompts parse). |
@@ -109,7 +109,7 @@ A single source of truth, serialized to `localStorage` under the **active save s
   `normTurn` (no Prompt yet ⇒ `roll`). Rolls/jumps reset it to `reveal`.
 - `rewrittenEnding` (string): 10b's “rewrite the ending as you like” — offered at game over while the `loseFirst` Resource is still held (`heldArtifact`, `#btnRewriteEnd` → `openRewriteEnding`, a sheet with a textarea); replaces the book's ending page.
 - `alts` (`{ promptNum: { kind: 'alt'|'start'|'end', id, visit? } }`): Appendix One swaps. An `alt`'s entries follow the visits (a/b/c; 88d–f unused); a `start`/`end` replaces only the visit it was chosen on (`visit`). Journal entries answered on a swap carry `alt` (“Alt. 40a”), shown in the timeline, the book and both exports.
-- `reverseMark` (a Mark id or `''`): alt. 77a — while that Mark is held (not lost) every roll is d6 − d10 (`reverseMarkHeld`). `nextRollAdd` (bool): alt. 55c — the next roll is d10 + d6 (`rollDice({add})`), cleared by the roll. `#rollRule` (`renderRollRule`) names either rule above the Roll button.
+- `reverseMark` (a Mark id or `''`): alt. 77a — while that Mark is held (not lost) every roll is d6 − d10 (`reverseMarkHeld`). `season` (1+): bumped by ending E. `nextRollAdd` (bool): alt. 55c — the next roll is d10 + d6 (`rollDice({add})`), cleared by the roll. `#rollRule` (`renderRollRule`) names either rule above the Roll button.
 - `nextPrompt` (0, or 10 after 48c's “abandon this Earth”: the next Roll goes there without dice — `goToPendingPrompt`).
 - `currentName`, `boxedExp`, `currentJournal`, `activeTab` (last-viewed tab:
   `play`|`character`|`diary`|`journal`|`settings`, restored on load).
@@ -262,7 +262,7 @@ player only ever sees one decision. Three tabs: **Night**, **Vampire**,
   `localStorage.tyov_ks_guide`, try/catch) adds a “How this game is played”
   page before the ending: `KS_GUIDE.tyov` / `KS_GUIDE.syma`, short summaries
   in the app's own words (not book text), set as `book.guide`.
-- **Appendix One swaps** — on Read, `#altBtn` → `openAltPicker` (in `#editSheet`): 4 random alternatives (`TYOV.altChoices`: those with an entry for this visit, not swapped in at another Prompt; on Prompt 1's first visit also starts A–E; on 72–80 only the endings that end the game, A–D) + Other ideas / Back to the book's Prompt / Cancel. `useAlt(kind, id)` (undoable) sets `state.alts`, redraws the card and restarts the beat; `promptTextFor(num, visits)` (used by `updatePromptDisplay`) applies it, so step cards read the swapped text; every step/flag read goes through `curActions()`/`curFlags()` (`altKey()` → `TYOV.altActions`/`altFlags`). `altLabel` names it on the button and in the archived entry. Ending E (the 1,000-year “second season”) is not offered. Alt-only steps: `reverseMark` (Gain beat, picker kind `reversemark`: choose the Mark) and `addD6` (`setNextRollAdd`); alt. 134a's flag `keepForever` adds “Keep it forever (Boxed Experience)” on Keep (`keepForever` appends the answer to the Boxed Experience and ends the night). `autoMarkStep` ticks picker steps on the Gain beat too.
+- **Appendix One swaps** — on Read, `#altBtn` → `openAltPicker` (in `#editSheet`): 4 random alternatives (`TYOV.altChoices`: those with an entry for this visit, not swapped in at another Prompt; on Prompt 1's first visit also starts A–E; on 72–80 the endings A–E) + Other ideas / Back to the book's Prompt / Cancel. `useAlt(kind, id)` (undoable) sets `state.alts`, redraws the card and restarts the beat; `promptTextFor(num, visits)` (used by `updatePromptDisplay`) applies it, so step cards read the swapped text; every step/flag read goes through `curActions()`/`curFlags()` (`altKey()` → `TYOV.altActions`/`altFlags`). `altLabel` names it on the button and in the archived entry. **Ending E** (the 1,000-year “second season”, `seasonEnding()`): swapping it in on 72–80 un-ends the game (`checkGameOver` skips it; `useAlt` re-runs `checkGameOver` so going back to the book ends it again); its steps are `gainSlot3` (`gainMemorySlot(3)`) plus two Skills / Resources / mortal Characters (`ALT_TITLES` relabels the cards); after Keep, `finishNight` starts `state.season + 1` at Prompt 0 with `promptVisits` kept (“Prompts filled in now stay filled in”), and that season's first roll counts from 0. Alt-only steps: `reverseMark` (Gain beat, picker kind `reversemark`: choose the Mark) and `addD6` (`setNextRollAdd`); alt. 134a's flag `keepForever` adds “Keep it forever (Boxed Experience)” on Keep (`keepForever` appends the answer to the Boxed Experience and ends the night). `autoMarkStep` ticks picker steps on the Gain beat too.
 - **Night · Write** shows the Prompt (`.prompt-peek`, no longer collapsible)
   above the page; while a step tip is showing, the coach line hides (they
   said the same thing).
@@ -596,7 +596,7 @@ under that subpath. Every asset the SW precaches must stay same-origin/relative.
 ### Bumping the service worker cache
 If you change any cached asset (`index.html`, `styles.css`, `logic.js`,
 `app.js`, `data.js`, `manifest.json`, `assets/*.wav`, `assets/icon-*.png`), bump
-`CACHE_NAME` in `sw.js` (currently `-v64`). Bumping it is also what makes the
+`CACHE_NAME` in `sw.js` (currently `-v65`). Bumping it is also what makes the
 deployed `sw.js` byte-different, which is what triggers the tap-to-update toast
 for existing installs. The SW also network-first-loads navigations, so updates
 generally land on next load even without a bump — but bump for certainty, and
@@ -742,8 +742,7 @@ only save-slots/export (B8/B9) remain.
 
 ### Planned / open
 
-- **Appendix One leftovers (player's job)** — Ending E (second season) is not
-  offered. Not tracked: 46a/46c's Reputation Resource holding Memories, 75c's book as
+- **Appendix One leftovers (player's job)** — Not tracked: 46a/46c's Reputation Resource holding Memories, 75c's book as
   an extra Diary, 47a/47b/71c/74a/74b writing on other pages, 49b tearing pages, 65b/66b's
   descendant rolls.
 
@@ -767,6 +766,8 @@ until it lands.)*
   `checkGameOver()` disabling the roll across that range is **faithful**.
 
 ### Done
+
+**Appendix One ending E** — the “second season”: three more permanent Memory slots, two Skills, Resources and mortal Characters, then the same vampire carries on from Prompt 0 with used Prompts staying used.
 
 **Appendix One lasting rules** — 77a's time running backwards while its Mark lasts, 55c's d10 + d6 next roll (both named above the Roll button) and 134a's Experience kept forever (into the Boxed Experience).
 
