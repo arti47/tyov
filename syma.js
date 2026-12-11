@@ -17,7 +17,7 @@
 /* global el, val, setVal, setText, escapeHtml, ico, toast, showConfirm, showAlert, showTab,
    setPageScroll, cue, playSound, autoGrow, autoGrowAll, artHtml, insertAtCaret, announce,
    openEditSheetEl, closeEditSheet, dieFace, playDawn, checked, setChecked, syncNameDisplay,
-   rollMeaning, meaningTable, symaPrompts, symaAlt, TYOV, readSlots, writeSlots, sigilHtml, showWizard,
+   rollMeaning, meaningTable, symaPrompts, symaAlt, symaIdeaPacks, TYOV, readSlots, writeSlots, sigilHtml, showWizard,
    activeSlotId, SAVE_KEY, collectSettings, applySettingsObj, closeOverlay, openOverlay, isGameLoaded:writable,
    updatePromptBanner */
 
@@ -156,6 +156,7 @@ var SYMA_SETUP_QUESTIONS = [
     'How did you meet the Vampire, not yet knowing what they are?'
 ];
 function symaStartSetup() {
+    symaPack = null;
     syma = symaDefault();
     symaEnterMode();
     el('symaSetup').style.display = 'flex';
@@ -175,6 +176,7 @@ function symaSetupGo(i) {
     el('symaNext').textContent = isReview ? 'Begin' : 'Next';
     el('symaNext').classList.toggle('btn-success', isReview);
     if (card.getAttribute('data-step') === 'meet') symaRenderMeetChoices();
+    symaRenderIdeas(card.getAttribute('data-step'));
     if (isReview) symaRenderSetupReview();
     var dots = el('symaChapters');
     if (dots) {
@@ -202,6 +204,103 @@ function symaSetupNext() {
     }
     symaSetupGo(symaSetupIndex + 1);
 }
+// ---- Setup ideas: one coherent setting pack (data-syma-ideas.js) ----
+var symaPack = null;
+function symaPackFill(t) {
+    var p = symaPack;
+    var first = (val('symaName').trim() || p.names[0]).split(/\s+/)[0];
+    return t.replace(/\{name\}/g, first).replace(/\{rel1\}/g, p.rels[0].name).replace(/\{rel2\}/g, p.rels[1].name);
+}
+function symaIdeaCard(text, fieldId, extra) {
+    return '<button type="button" class="sug-card sug-line" data-text="' + escapeHtml(text) + '" onclick="symaUseIdea(this,\'' + fieldId + '\'' + (extra ? ',\'' + extra + '\'' : '') + ')">' + escapeHtml(text) + '</button>';
+}
+function symaRenderIdeas(step) {
+    var box = el('symaIdeas-' + step);
+    if (!box || typeof symaIdeaPacks === 'undefined') return;
+    var html = '';
+    if (step === 'life1') {
+        html += '<div class="sug-titles idea-settings"><span class="idea-label">A setting:</span>' + symaIdeaPacks.map(function (p) {
+            return '<button type="button" class="chip-btn' + (symaPack === p ? ' is-picked' : '') + '" onclick="symaPickPack(\'' + p.key + '\')">' + escapeHtml(p.label) + '</button>';
+        }).join('') + '</div>';
+        if (symaPack) {
+            html += '<div class="sug-titles"><span class="idea-label">A name:</span>' + symaPack.names.map(function (n) {
+                return '<button type="button" class="chip-btn" data-text="' + escapeHtml(n) + '" onclick="symaUseIdea(this,\'symaName\')">' + escapeHtml(n) + '</button>';
+            }).join('') + '</div>';
+            html += symaPack.life1.map(function (t) { return symaIdeaCard(symaPackFill(t), 'symaLife1'); }).join('');
+        }
+        html += '<button type="button" class="link-btn wiz-surprise" onclick="symaSurprise()">' + ico('i-sparkle') + ' Surprise me — write the whole beginning</button>';
+    } else if (symaPack && /^life[234]$/.test(step)) {
+        html = symaPack[step].map(function (t) { return symaIdeaCard(symaPackFill(t), 'symaLife' + step.slice(4)); }).join('');
+    } else if (symaPack && step === 'meet') {
+        html = ['secret', 'trust'].map(function (ty) {
+            return symaPack.meet[ty].map(function (t) {
+                return '<span class="idea-type xp-tag xp-' + ty + '">' + symaTypeLabel(ty) + '</span>' + symaIdeaCard(symaPackFill(t), 'symaMeetText', ty);
+            }).join('');
+        }).join('');
+    } else if (symaPack && step === 'rels') {
+        html = '<button type="button" class="chip-btn" onclick="symaFillRels()">Fill with people from ' + escapeHtml(symaPack.label) + '</button>';
+    }
+    box.innerHTML = html;
+}
+function symaPickPack(key) {
+    symaPack = symaIdeaPacks.filter(function (p) { return p.key === key; })[0] || null;
+    if (symaPack && !val('symaSetting').trim()) setVal('symaSetting', symaPack.label);
+    else if (symaPack) setVal('symaSetting', symaPack.label);
+    symaRenderIdeas('life1');
+}
+function symaUseIdea(btn, fieldId, type) {
+    var f = el(fieldId);
+    if (!f) return;
+    f.value = btn.getAttribute('data-text') || '';
+    f.dispatchEvent(new Event('input', { bubbles: true }));
+    autoGrow(f);
+    if (type) {
+        var r = document.querySelector('input[name="symaMeetType"][value="' + type + '"]');
+        if (r) r.checked = true;
+        if (!document.querySelector('input[name="symaMeetArc"]:checked')) {
+            var four = document.querySelector('input[name="symaMeetArc"][value="4"]');
+            if (four) four.checked = true;
+        }
+    }
+    var row = btn.parentNode.querySelectorAll('.sug-card, .chip-btn');
+    for (var i = 0; i < row.length; i++) row[i].classList.toggle('is-picked', row[i] === btn);
+}
+function symaFillRels() {
+    if (!symaPack) return;
+    var rows = document.querySelectorAll('#symaRelRows .rel-row');
+    var used = Array.prototype.map.call(rows, function (r) { return r.querySelector('.rel-name').value.trim(); });
+    var pool = symaPack.rels.filter(function (r) { return used.indexOf(r.name) === -1; });
+    Array.prototype.forEach.call(rows, function (r) {
+        if (r.querySelector('.rel-name').value.trim() || !pool.length) return;
+        var p = pool.shift();
+        r.querySelector('.rel-name').value = p.name;
+        r.querySelector('.rel-pro').value = p.pronouns;
+        r.querySelector('.rel-desc').value = p.desc;
+    });
+}
+// Fill every blank card from one setting, then show the review card.
+function symaSurprise() {
+    if (!symaPack) symaPack = symaIdeaPacks[Math.floor(Math.random() * symaIdeaPacks.length)];
+    function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+    function fill(id, t) { var f = el(id); if (f && !f.value.trim()) { f.value = t; autoGrow(f); } }
+    fill('symaName', pick(symaPack.names));
+    fill('symaSetting', symaPack.label);
+    fill('symaLife1', symaPackFill(pick(symaPack.life1)));
+    fill('symaLife2', symaPackFill(pick(symaPack.life2)));
+    fill('symaLife3', symaPackFill(pick(symaPack.life3)));
+    fill('symaLife4', symaPackFill(pick(symaPack.life4)));
+    symaRenderMeetChoices();
+    if (!document.querySelector('input[name="symaMeetArc"]:checked')) document.querySelector('input[name="symaMeetArc"][value="4"]').checked = true;
+    if (!val('symaMeetText').trim()) {
+        var ty = Math.random() < 0.5 ? 'secret' : 'trust';
+        document.querySelector('input[name="symaMeetType"][value="' + ty + '"]').checked = true;
+        fill('symaMeetText', symaPackFill(pick(symaPack.meet[ty])));
+    }
+    symaFillRels();
+    symaSetupGo(symaSetupCards().length - 1);
+    toast('A beginning in ' + symaPack.label + ' — read it through and change anything.', 'info');
+}
+
 function symaRenderMeetChoices() {
     var box = el('symaMeetArcs');
     if (!box) return;

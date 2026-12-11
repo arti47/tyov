@@ -492,3 +492,16 @@ test('SYMA: a hand-made Worm is repaired and read cell by cell', () => {
     assert.strictEqual(symaWormNormalize({ len: 24, clitellum: null }).clitellum, null);
     assert.deepStrictEqual(symaWormCell(symaWormNormalize({ len: 20 }), 20).map((n) => n.kind), ['end']);
 });
+
+test('SYMA: setup idea packs are complete and use only known tokens', () => {
+    const { symaIdeaPacks } = require('../data-syma-ideas.js');
+    assert.ok(symaIdeaPacks.length >= 5);
+    for (const p of symaIdeaPacks) {
+        for (const k of ['key', 'label']) assert.ok(p[k], p.key + ' ' + k);
+        assert.ok(p.names.length >= 3 && p.rels.length >= 3, p.key);
+        p.rels.forEach((r) => assert.ok(r.name && r.pronouns && r.desc, p.key + ' rel'));
+        const texts = [].concat(p.life1, p.life2, p.life3, p.life4, p.meet.secret, p.meet.trust);
+        assert.ok(p.life1.length && p.life2.length && p.life3.length && p.life4.length && p.meet.secret.length && p.meet.trust.length, p.key);
+        texts.forEach((t) => (t.match(/\{(\w+)\}/g) || []).forEach((tok) => assert.ok(['{name}', '{rel1}', '{rel2}'].includes(tok), p.key + ': ' + tok)));
+    }
+});

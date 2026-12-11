@@ -3356,3 +3356,7 @@ body.game-syma #panel-journal > :not(.syma-only) { display: none !important; }
 .worm-part-times { border-left-color: var(--moss); }
 .worm-part-arrows { border-left-color: var(--amber-ink); }
 .worm-event { color: var(--gold); font-style: normal; }
+.idea-label { font-size: var(--fs-sm); color: var(--ink-muted); font-style: italic; margin-right: 2px; }
+.idea-settings .chip-btn.is-picked, .sug-titles .chip-btn.is-picked { border-color: var(--gold); color: var(--gold); }
+.idea-type { align-self: flex-start; margin-top: 4px; }
+.wiz-sugs .chip-btn.is-picked { border-color: var(--gold) !important; color: var(--gold) !important; box-shadow: var(--shadow-glow); }

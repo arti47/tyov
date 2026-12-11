@@ -342,21 +342,25 @@
                     <input type="text" id="symaName" placeholder="Your name" data-req="Give your Character a name.">
                     <input type="text" id="symaSetting" placeholder="Setting, e.g. Lisbon, 1755">
                     <textarea id="symaLife1" class="autogrow" rows="4" oninput="autoGrow(this)" data-req="Write a few sentences about who you are." placeholder="Life: I am… If I had not met the Vampire, I would have…"></textarea>
+                    <div class="wiz-sugs" id="symaIdeas-life1"></div>
                 </div>
                 <div class="wiz-card" data-step="life2" hidden>
                     <h2>Someone in your life</h2>
                     <p class="wiz-q">Introduce a person you are connected to, and how you know them.</p>
                     <textarea id="symaLife2" class="autogrow" rows="4" oninput="autoGrow(this)" data-req="Write a sentence or two about them." placeholder="Life: …"></textarea>
+                    <div class="wiz-sugs" id="symaIdeas-life2"></div>
                 </div>
                 <div class="wiz-card" data-step="life3" hidden>
                     <h2>Your hopes and labours</h2>
                     <p class="wiz-q">Something that happened, a step toward a dream, a failure. Bring in another person.</p>
                     <textarea id="symaLife3" class="autogrow" rows="4" oninput="autoGrow(this)" data-req="Write a sentence or two." placeholder="Life: …"></textarea>
+                    <div class="wiz-sugs" id="symaIdeas-life3"></div>
                 </div>
                 <div class="wiz-card" data-step="life4" hidden>
                     <h2>Right before</h2>
                     <p class="wiz-q">What were you doing just before you met the Vampire?</p>
                     <textarea id="symaLife4" class="autogrow" rows="4" oninput="autoGrow(this)" data-req="Write a sentence or two." placeholder="Life: …"></textarea>
+                    <div class="wiz-sugs" id="symaIdeas-life4"></div>
                 </div>
                 <div class="wiz-card" data-step="meet" hidden>
                     <h2>You meet the Vampire</h2>
@@ -368,12 +372,14 @@
                     </div>
                     <p class="meet-q"><span id="symaMeetQ"></span> <button type="button" class="link-btn" onclick="symaMeetQuestion()">Another question</button></p>
                     <textarea id="symaMeetText" class="autogrow" rows="4" oninput="autoGrow(this)" placeholder="Secret / Trust: …"></textarea>
+                    <div class="wiz-sugs" id="symaIdeas-meet"></div>
                 </div>
                 <div class="wiz-card" data-step="rels" hidden>
                     <h2>Your people</h2>
                     <p class="wiz-q">At least three Relationships: a name, pronouns, a few words. Each starts with two Skulls.</p>
                     <div id="symaRelRows"></div>
                     <button type="button" class="link-btn" onclick="symaAddRelRow()">+ Another person</button>
+                    <div class="wiz-sugs" id="symaIdeas-rels"></div>
                 </div>
                 <div class="wiz-card wiz-review" data-step="review" hidden>
                     <h2>Ready</h2>
@@ -885,6 +891,7 @@
     <script src="data.js"></script>
     <script src="app.js"></script>
     <script src="data-syma.js"></script>
+    <script src="data-syma-ideas.js"></script>
     <script src="syma.js"></script>
 </body>
 </html>
