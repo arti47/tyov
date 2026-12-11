@@ -518,3 +518,19 @@ test('SYMA: Prompt 25b option 1 (restored from the printed book) plays as writte
         (P[n][t].options || []).forEach((o) => assert.notStrictEqual(o, P[n][t].text, n + t));
     }
 });
+
+test('SYMA: timed instructions become reminders', () => {
+    const { symaReminders, symaEffects } = require('../logic.js');
+    assert.deepStrictEqual(symaReminders('Give them five Skulls. During the next Prompt the item will fall into the hands of a Relationship.').map((r) => [r.kind, r.n]), [['span', 1]]);
+    assert.deepStrictEqual(symaReminders('Spend the next three Prompts seeking an appropriate medical professional.').map((r) => [r.kind, r.n]), [['span', 3]]);
+    assert.deepStrictEqual(symaReminders('At least the next six Prompts will be spent here.').map((r) => [r.kind, r.n]), [['span', 6]]);
+    assert.deepStrictEqual(symaReminders('Over the next few Prompts, learn what you did in those lost hours.').map((r) => [r.kind, r.n]), [['span', 3]]);
+    assert.deepStrictEqual(symaReminders('The scheme will come to fruition five Prompts from now.').map((r) => [r.kind, r.n]), [['at', 5]]);
+    assert.deepStrictEqual(symaReminders('Help the Vampire escape, if you like, but not until at least four Prompts have passed.').map((r) => [r.kind, r.n]), [['at', 4]]);
+    assert.deepStrictEqual(symaReminders('The next time your roll equals zero, a Relationship falls victim.').map((r) => r.kind), ['zero']);
+    assert.deepStrictEqual(symaReminders('Some clue will show up the next time the Vampire Tells A Story.').map((r) => r.kind), ['story']);
+    // Travel instructions and lasting rules are not reminders.
+    assert.deepStrictEqual(symaReminders('To determine your next Prompt, roll the single ten-sided die.'), []);
+    assert.deepStrictEqual(symaReminders('The Vampire will be dissatisfied for the rest of the game.'), []);
+    assert.strictEqual(symaEffects('Begin counting at Prompt Fifteen when you roll for your next Prompt.').countFrom, 15);
+});

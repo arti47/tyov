@@ -3360,3 +3360,13 @@ body.game-syma #panel-journal > :not(.syma-only) { display: none !important; }
 .idea-settings .chip-btn.is-picked, .sug-titles .chip-btn.is-picked { border-color: var(--gold); color: var(--gold); }
 .idea-type { align-self: flex-start; margin-top: 4px; }
 .wiz-sugs .chip-btn.is-picked { border-color: var(--gold) !important; color: var(--gold) !important; box-shadow: var(--shadow-glow); }
+/* Timed reminders (So You've Met) */
+.reminders { list-style: none; margin: 0 auto var(--sp-3); padding: 0; max-width: 620px; display: flex; flex-direction: column; gap: 6px; position: relative; z-index: 1; }
+.reminders[hidden] { display: none; }
+.reminders li { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--gold); border-radius: var(--r-md); background: var(--surface-2); font-size: 0.9rem; box-shadow: var(--shadow-glow); }
+.reminders .ico { width: 16px; height: 16px; flex: 0 0 auto; margin-top: 2px; color: var(--gold); }
+.reminders span { flex: 1; min-width: 0; }
+.reminders b, .story-due b { color: var(--gold); font-family: var(--font-display); font-size: 0.75rem; letter-spacing: 0.08em; }
+.reminders .mini { flex: 0 0 auto; width: 28px; padding: 2px 0; }
+.story-due { display: flex; gap: 6px; align-items: flex-start; font-size: 0.9rem; }
+.story-due .ico { width: 16px; height: 16px; color: var(--gold); flex: 0 0 auto; margin-top: 3px; }

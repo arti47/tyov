@@ -48,7 +48,7 @@ function symaDefault() {
         nights: [], lasting: [], proxy: false, rtn: false, ended: null, became: false,
         opts: { speedrun: false, becomeAfter: 0, worm: null },
         victims: [], alts: {}, nextRoll: null, settings: {}, activeTab: 'play',
-        dying: false, rtnDone: [], rtnRolling: false
+        dying: false, rtnDone: [], rtnRolling: false, reminders: []
     };
 }
 
@@ -455,6 +455,7 @@ function symaRenderNight() {
         lr.hidden = !syma.lasting.length || stage === 'roll' && !syma.prompt;
         lr.innerHTML = syma.lasting.map(function (t) { return '<li>' + ico('i-bell') + escapeHtml(t) + '</li>'; }).join('');
     }
+    symaRenderReminders();
     if (stage === 'roll') symaRenderRollStage();
     if (stage === 'read') symaRenderRead();
     if (stage === 'do') symaRenderDo();
@@ -495,12 +496,18 @@ function symaRollNow() {
         target = TYOV.symaNextPrompt(syma.nextRoll.from, move, syma.visits);
         note = 'd10 = ' + r.d10_1 + ', counted from Prompt ' + syma.nextRoll.from;
         syma.nextRoll = null;
+    } else if (syma.nextRoll && syma.nextRoll.kind === 'base') {
+        target = TYOV.symaNextPrompt(syma.nextRoll.from, move, syma.visits);
+        note = 'd10 ' + r.d10_1 + ' − d6 ' + r.d6 + ' = ' + (move >= 0 ? '+' : '') + move + ', counted from Prompt ' + syma.nextRoll.from;
+        syma.nextRoll = null;
     } else {
         target = TYOV.symaNextPrompt(syma.prompt, move, syma.visits, syma.start);
         note = 'd10 ' + r.d10_1 + ' − d6 ' + r.d6 + ' = ' + (move >= 0 ? '+' : '') + move;
     }
+    var zero = move === 0;
     symaShowDice(r);
     symaGoPrompt(target, note);
+    if (zero) { syma.turn.zero = true; symaRenderNight(); symaPersist(); }
     playSound('dice');
     cue('roll');
 }
@@ -592,6 +599,9 @@ function symaDoSteps(fx) {
     if (fx.addD6) s.push({ k: 'addD6', title: 'Add a hidden d6 to the Coffin', run: 'symaAddD6()', icon: 'i-die', keep: true });
     if (fx.rollFrom) s.push({ k: 'rollFrom', title: 'Next roll: one d10, counted from Prompt ' + fx.rollFrom, run: 'symaSetRollFrom(' + fx.rollFrom + ')', icon: 'i-die', keep: true });
     if (fx.goBack3d10) s.push({ k: 'back3', title: 'If you free it: roll 3d10 and go back that many Prompts', run: 'symaGoBack3d10()', icon: 'i-die', keep: true });
+    var rem = TYOV.symaReminders(symaEffectText());
+    if (rem.length) s.push({ k: 'remind', title: 'Remind me: ' + rem.map(symaReminderWhen).join('; '), run: 'symaAddReminders()', icon: 'i-bell', keep: true });
+    if (fx.countFrom) s.push({ k: 'countFrom', title: 'Next roll: count from Prompt ' + fx.countFrom, run: 'symaSetCountFrom(' + fx.countFrom + ')', icon: 'i-die', keep: true });
     if (fx.proxy) s.push({ k: 'proxy', title: 'From now on you may Check the Coffin for a Relationship instead of yourself', run: 'symaSetProxy()', icon: 'i-people', keep: true });
     if (fx.lasting && !fx.proxy) s.push({ k: 'lasting', title: 'Keep this as a lasting rule', run: 'symaKeepLasting()', icon: 'i-bell', keep: true });
     if (fx.strikeReplace) s.push({ k: 'strike', title: 'Strike an earlier ' + fx.strikeReplace.from.map(symaTypeLabel).join(' or ') + ' and replace it', run: 'symaStartStrike()', icon: 'i-quill' });
@@ -705,6 +715,63 @@ function symaGoBack3d10() {
         onConfirm: function () { symaPushUndo(); symaFinishNight(null, true); symaGoPrompt(target, 'Freed: back ' + (a + b + c)); }
     });
 }
+// ---- Timed reminders ("during the next Prompt", "five Prompts from now"…) ----
+function symaReminderWhen(r) {
+    if (r.kind === 'zero') return 'the next time you roll a zero';
+    if (r.kind === 'story') return 'the next time the Vampire Tells a Story';
+    if (r.kind === 'at') return r.n + (r.n === 1 ? ' Prompt' : ' Prompts') + ' from now';
+    return r.n === 1 ? 'during the next Prompt' : 'for the next ' + r.n + ' Prompts';
+}
+function symaAddReminders() {
+    symaPushUndo();
+    var from = syma.prompt + syma.turn.tier;
+    TYOV.symaReminders(symaEffectText()).forEach(function (r) {
+        syma.reminders.push({ id: symaId(), kind: r.kind, n: r.n, text: r.text, from: from, created: syma.nights.length });
+    });
+    symaMark('remind');
+    symaRenderAll();
+    symaPersist();
+}
+// Is a reminder in force on the night being played now?
+function symaReminderActive(r) {
+    var cur = syma.nights.length; // index of tonight
+    if (r.kind === 'span') return cur > r.created && cur <= r.created + r.n;
+    if (r.kind === 'at') return cur === r.created + r.n;
+    if (r.kind === 'zero') return !!syma.turn.zero && cur > r.created;
+    return false;
+}
+function symaRenderReminders() {
+    var box = el('symaRemind');
+    if (!box) return;
+    var stage = syma.turn.stage;
+    var list = (syma.reminders || []).filter(symaReminderActive);
+    box.hidden = !list.length || stage === 'roll' || !!syma.ended;
+    box.innerHTML = list.map(function (r) {
+        return '<li>' + ico('i-bell') + '<span><b>From Prompt ' + escapeHtml(r.from) + ':</b> ' + escapeHtml(r.text) + '</span>' +
+            '<button class="mini" aria-label="Dismiss" onclick="symaDropReminder(\'' + r.id + '\')">×</button></li>';
+    }).join('');
+}
+function symaDropReminder(id) {
+    symaPushUndo();
+    syma.reminders = syma.reminders.filter(function (r) { return r.id !== id; });
+    symaRenderAll();
+    symaPersist();
+}
+// After a night is kept: drop reminders whose last night has passed.
+function symaExpireReminders(wasZero) {
+    var done = syma.nights.length;
+    syma.reminders = (syma.reminders || []).filter(function (r) {
+        if (r.kind === 'span' || r.kind === 'at') return done < r.created + r.n + 1;
+        if (r.kind === 'zero') return !(wasZero && done - 1 > r.created);
+        return true;
+    });
+}
+function symaSetCountFrom(n) {
+    syma.nextRoll = { kind: 'base', from: n, note: 'count your roll from Prompt ' + n + '.' };
+    symaMark('countFrom');
+    symaPersist();
+}
+
 function symaSetProxy() {
     symaPushUndo();
     syma.proxy = true;
@@ -831,7 +898,9 @@ function symaStoryCard() {
 }
 function symaRenderStory() {
     setText('editSheetTitle', 'The Vampire Tells a Story');
+    var due = (syma.reminders || []).filter(function (r) { return r.kind === 'story'; });
     el('editSheetBody').innerHTML = '<p class="section-help is-open">Three fragments. Tap one to draw another. Let them suggest the story it tells.</p>' +
+        due.map(function (r) { return '<p class="story-due">' + ico('i-bell') + ' <b>From Prompt ' + escapeHtml(r.from) + ':</b> ' + escapeHtml(r.text) + '</p>'; }).join('') +
         '<div class="story-cards">' + storyCards.map(function (c, i) {
             return '<button type="button" class="story-card" onclick="symaRedrawStory(' + i + ')"><svg class="story-art" viewBox="0 0 160 56" aria-hidden="true"><use href="#art-v-' + c.art + '"/></svg>' +
                 '<span class="story-word">' + escapeHtml(c.word) + '</span></button>';
@@ -840,6 +909,10 @@ function symaRenderStory() {
 }
 function symaRedrawStory(i) { storyCards[i] = symaStoryCard(); symaRenderStory(); }
 function symaUseStory() {
+    if ((syma.reminders || []).some(function (r) { return r.kind === 'story'; })) {
+        symaPushUndo();
+        syma.reminders = syma.reminders.filter(function (r) { return r.kind !== 'story'; });
+    }
     var ta = el('symaWriteText');
     var words = storyCards.map(function (c) { return c.word; }).join(', ');
     if (ta && syma.turn.stage === 'write') insertAtCaret(ta, words);
@@ -982,7 +1055,9 @@ function symaFinishNight(rec, silent) {
         syma.nights.push({ prompt: syma.prompt, tier: syma.turn.tier, option: syma.turn.option,
             text: rec ? rec.text : '', type: rec ? rec.type : '', arc: rec ? rec.arc : 0 });
     }
+    var wasZero = !!syma.turn.zero;
     syma.turn = { stage: 'roll', tier: null, option: null, done: [], change: 0, free: false, roll: '' };
+    symaExpireReminders(wasZero);
     var w = syma.opts.worm;
     if (w && syma.nights.length >= w.len && !syma.ended) {
         symaEndGame('You reached the end of the Worm.');

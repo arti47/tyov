@@ -540,7 +540,8 @@
     var SYMA_TYPES = ['life', 'trust', 'secret', 'strength', 'betrayal'];
     var SYMA_PROMPTS = 95;
     var NUM_WORDS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7,
-        eight: 8, nine: 9, ten: 10, twenty: 20, thirty: 30, forty: 40, fifty: 50 };
+        eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15,
+        sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50 };
 
     function numWord(w) {
         if (w == null) return 0;
@@ -626,9 +627,39 @@
         var sr = t.match(/\bStrike through any earlier (\w+) and replace it with\b(.*?)(?:\.|$)/i);
         e.strikeReplace = sr ? { from: symaTypesIn(sr[1]), to: symaTypesIn(sr[2]) } : null;
         e.noWrite = /\bDo not write a new Experience\b|\bWrite no response\b/i.test(t);
+        // 36c: "Begin counting at Prompt Fifteen when you roll for your next Prompt."
+        var cf = t.match(/\bBegin counting at Prompt (\w+) when you roll\b/i);
+        e.countFrom = cf ? numWord(cf[1]) : 0;
         var rf = t.match(/\bbegin counting from Prompt (\w+)/i);
         if (rf) e.rollFrom = numWord(rf[1]);
         return e;
+    }
+
+    // Timed instructions a Prompt leaves behind, so the app can remind the
+    // player on the right night(s). Kinds: 'span' (the next n Prompts),
+    // 'at' (n Prompts from now / once n have passed), 'zero' (the next roll
+    // of zero), 'story' (the next time the Vampire Tells a Story). "For the
+    // rest of the game" is a lasting rule, handled elsewhere.
+    function symaReminders(text) {
+        var out = [];
+        sentences(text).forEach(function (sen) {
+            var s = sen.trim(), m;
+            if (!s || /\byour next Prompt\b/i.test(s)) return;
+            if (/\bnext time your roll equals zero\b/i.test(s)) { out.push({ kind: 'zero', n: 0, text: s }); return; }
+            if (/\bnext time the Vampire Tells A Story\b/i.test(s)) { out.push({ kind: 'story', n: 0, text: s }); return; }
+            if ((m = s.match(/\b(\w+) Prompts from now\b/i)) || (m = s.match(/\bat least (\w+) Prompts have passed\b/i))) {
+                var at = numWord(m[1]);
+                if (at) out.push({ kind: 'at', n: at, text: s });
+                return;
+            }
+            if ((m = s.match(/\b(?:next|at least|within the next|over the next)\s+(few|several|\w+)\s+Prompts\b/i))) {
+                var n = /few|several/i.test(m[1]) ? 3 : numWord(m[1]);
+                if (n) out.push({ kind: 'span', n: n, text: s });
+                return;
+            }
+            if (/\b(?:during|in|over) the next Prompt\b/i.test(s)) out.push({ kind: 'span', n: 1, text: s });
+        });
+        return out;
     }
 
     // Entries per Prompt: 1–85 have a/b/c, 86–93 two, 94–95 one.
@@ -781,6 +812,7 @@
         symaCoffin: symaCoffin,
         symaWorm: symaWorm,
         symaWormCell: symaWormCell,
+        symaReminders: symaReminders,
         symaWormNormalize: symaWormNormalize
     };
 
