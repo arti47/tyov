@@ -85,8 +85,9 @@ bot fixes** in the Roadmap's Done list): quick set ease 100, 0 fail; all persona
 24 warn over 144 of 147 runs (the run was cut off by a timeout — allow it ≥ 35 min); only the chaos
 tester leaves two tasks unfinished. SYMA's Roll (`#symaRoll`) then got the TYOV `.roll-btn` look
 (it had an unstyled class), which cleared the last no-primary warning on its Night · roll.
-Full run with a 55-min limit: 145/147 ✓, ease 100, 1 fail, 7 warn (the chaos tester: after
-rotating the phone on Keep, the shelf is off screen). Then fixed: the `#promptBanner` hover (the
+Full run with a 55-min limit: 145/147 ✓, ease 100, 1 fail, 7 warn. The chaos tester's two
+unfinished tasks aren't app bugs: it submits an empty answer (odd input), and Keep rightly shows
+“Write something first” with a ← back to the page instead of the Memory shelf. Then fixed: the `#promptBanner` hover (the
 generic red button hover made its label 1.75:1), the Memory sheet's ⋯ to 44px. The undo case skips
 the welcome with `dismissWelcome()` (the undo check's tap takes text labels only). **The update
 check reads “not shown” but is a harness limit**: it bumps `sw.js` through Playwright routing,
