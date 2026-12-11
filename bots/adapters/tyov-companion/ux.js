@@ -108,7 +108,7 @@ module.exports = {
     { word: "Coffin", plain: "the hidden dice that decide if your story ends (So You’ve Met…)" },
     { word: "Arc", plain: "one strand of your mortal's life (So You’ve Met…)" },
   ],
-  explained: ".section-help, .tier-explain, .tour-tip, .coach-line, .glossary, .step-help, .welcome-content",
+  explained: ".section-help, .tier-explain, .tour-tip, .coach-line, #glossaryOverlay, .step-help, .welcome-content",
   result: "#promptCard, #symaNight [data-stage=read] .prompt-card",
   nav: "nav.tabs",
   help: ".help-dot, [onclick^=openGlossary], [onclick^=openHelpMenu]",

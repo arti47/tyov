@@ -67,7 +67,21 @@ Serve over HTTP (the service worker and `fetch` need an HTTP origin):
 npm run serve     # python3 -m http.server 8000  → http://localhost:8000/
 npm test          # run the logic unit tests (node --test)
 npm run lint      # ESLint (needs `npm install` first; no network = skip)
+npx play-bots doctor   # check the bot setup
+npm run bots:ux        # UX bots, quick personas (newbie, impatient, rules veteran, large text)
+npm run bots:ux:all    # all 21 personas → bots/reports/ux/index.html
 ```
+
+**UX bots notes** (keep the adapter in step when you change labels the tasks tap: “Next”, “Make my
+vampire”, the game-card names, “Surprise me”, “Begin”, “Roll”, “Continue”, “Next →”, “Keep it”,
+the Keep shelf's `.vessel.is-open`, the nav tabs, the Memories tile, ⋯ → “What the words mean”,
+the trait sheet's “Lose”/“Restore”): the welcome loop stops at “Make my vampire” because “Next”
+also matches the Roll button's name (“…your next prompt”) behind the overlay, and its taps are
+`mayDoNothing` (the cards slide by scrolling, not a DOM change) — the leftover rage-tap warnings
+at that spot are the same artefact. A veteran persona starts with the step tips seen
+(`tyov_tour_seen`). First baseline (21 personas): **ease 92/100**, 78 fail, ~1.9k warn; every
+task finishes except where the impatient / chaos / parent personas trip real app problems (see the
+Roadmap).
 
 ## File map
 
@@ -90,7 +104,9 @@ npm run lint      # ESLint (needs `npm install` first; no network = skip)
 | `.github/workflows/pages.yml` | GitHub Actions workflow: on push to `main`, runs `npm test` then deploys the repo root to **GitHub Pages**. Requires Pages Source = "GitHub Actions" (one-time repo setting). |
 | `.github/workflows/ci.yml` | CI workflow: on push to `main` and on PRs, runs `npm ci` → `npm test` → `npm run lint`. |
 | `tests/logic.test.js` | Unit tests for `logic.js` (escaping, tiers, prompt text, markdown, dice, `resolveTraitAction`, `rollMeaning`, `pickSuggestions`, `fillTemplate`, `traitForms`, `candleStates`, `trackMarks`, `monogram`, `promptActions`, the turn stages (`nextStage`/`prevStage`/`normTurn`/`splitActions`), reminders/`countFrom`, Appendix One `altText`/`altChoices`/`altActions`/`ALT_FIXES` + the data's shape, `promptVignette` (incl. every Prompt maps to a known picture), `eraFor`, state normalization `normalizeState`/`normMem`/`defaultState`, the second game's idea packs, and the second game: change parsing, effects, travel, tiers, the bottom-of-Arc rule, the Coffin, the Worm (generated and hand-made), and a check that all 95 Prompts parse). |
-| `package.json` / `package-lock.json` | Scripts: `test`, `serve`, `lint`. ESLint as the sole devDependency; the lockfile pins it for reproducible CI. |
+| `package.json` / `package-lock.json` | Scripts: `test`, `serve`, `lint`, and play-bots' `bots`, `bots:quick`, `bots:ux`, `bots:ux:all`. devDependencies: ESLint, `play-bots` (pinned `github:arti47/play-bots#v1.3.1`) and `playwright-core`; the lockfile pins them. |
+| `bots/adapters/tyov-companion/` | The **play-bots** adapter (`index.js`, starter `flows.js`/`referee.js` from `play-bots init`; the rules bots are not ported yet — no rules inventory or mutants). `ux.js` = the **UX bots** block (`ux: require("./ux")`): 7 newcomer tasks from a first launch, tapped by visible label with budgets (make-vampire, first-roll, first-night, read-chronicle, see-memories, look-up-word, other-game), 18 jargon words with plain words, the selectors (`explained`, `result`, `nav`, `help`, `dialog`, `screen`, a `route` naming the open dialog / tab + Night beat or Vampire room), an undo case (lose a Skill → Restore), the update check (`sw.js` → `#updateToast`), a quiz and stranger goals. `accept` is empty until the owner decides on the findings. Reports go to `bots/reports/` (git-ignored). |
+| `.claude/agents/`, `.claude/skills/play-bots/` | Installed by `play-bots init`: the `solo-rpg-playtester` and `ux-stranger` agents and the play-bots skill. |
 | `eslint.config.js` | Flat ESLint config with browser + test globals. |
 | `.gitignore` | Ignores `node_modules/`, editor cruft, and `_qa_*.html` scratch files. |
 | `README.md` | Minimal. |
@@ -741,6 +757,20 @@ required.) Delivery is **phased**; Phases 1–2 and Phase 3's a11y/CI are done �
 only save-slots/export (B8/B9) remain.
 
 ### Planned / open
+
+- **UX bot findings (awaiting the owner's decision — do not fix unasked)** — from the first
+  `bots:ux:all` run. Real problems: a double tap on the welcome's last button passes through to
+  the game chooser and picks the second game (and on “Begin” lands on the Chronicle tab); a reload
+  in the creation deck drops back to the chooser and loses the entries; the So You've Met review
+  card's Back/Begin sit below the fold with nothing tappable on screen; the first visit reloads
+  the page once (`controllerchange` on the first install), which can also hide the update prompt;
+  `#welcomeTrack` isn't keyboard-focusable; game-card names, the Secret/Trust chips, a Chronicle
+  tier label and the empty-tile “none” are below 4.5:1; tap targets under 44px (header name
+  button, “Got it”, “Other ideas”, “Surprise me”, “Choose an alternative Prompt”, Memory state
+  chips, Export ▾, Dice log, Arcs/Nights/Book); SYMA's Skulls `span[aria-label]` needs
+  `role="img"`; no `<main>`/`h1`; the Boxed Experience heading skips a level. Design choices to
+  accept (proposed): the game's own words (Prompt, Skill, Memory…) with the glossary; choosing
+  among equal Memories, tiles and SYMA option cards; the glossary closing with “Got it”.
 
 - **Appendix One leftovers (player's job)** — Not tracked: 46a/46c's Reputation Resource holding Memories, 75c's book as
   an extra Diary, 47a/47b/71c/74a/74b writing on other pages, 49b tearing pages, 65b/66b's
