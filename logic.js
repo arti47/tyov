@@ -431,6 +431,8 @@
             maxMemories: 5,
             maxDiary: 4,
             currentPrompt: 0,
+            nextPrompt: 0,
+            rewrittenEnding: '',
             promptVisits: {},
             futureTriggers: [],
             namesHistory: [],
@@ -511,6 +513,8 @@
         // 48c's "return to Prompt 10": the next move goes there instead of a roll.
         var np = parseInt(s.nextPrompt, 10);
         s.nextPrompt = np >= 1 && np <= 80 ? np : 0;
+        // 10b: an ending rewritten while holding the artifact.
+        s.rewrittenEnding = typeof s.rewrittenEnding === 'string' ? s.rewrittenEnding : '';
         return s;
     }
 

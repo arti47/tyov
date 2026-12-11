@@ -617,3 +617,10 @@ test('TYOV: 51c un-aging mortals and 10b lose-first Resources', () => {
     assert.strictEqual(s.resources[0].loseFirst, true);
     assert.ok(!('loseFirst' in s.resources[1]));
 });
+
+test('TYOV 10b: a rewritten ending survives normalization', () => {
+    const { normalizeState } = require('../logic.js');
+    assert.strictEqual(normalizeState({ rewrittenEnding: 'It ends in light.' }).rewrittenEnding, 'It ends in light.');
+    assert.strictEqual(normalizeState({}).rewrittenEnding, '');
+    assert.strictEqual(normalizeState({ rewrittenEnding: 5 }).rewrittenEnding, '');
+});

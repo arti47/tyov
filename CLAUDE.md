@@ -85,7 +85,7 @@ npm run lint      # ESLint (needs `npm install` first; no network = skip)
 | `assets/dice.wav`, `assets/page.wav` | Bundled, precached sound effects (dice roll, page turn) — local so audio works offline. Generated lightweight WAVs. |
 | `assets/icon-192.png`, `assets/icon-512.png`, `assets/icon-180.png` | PWA / home-screen icons (192 & 512 for the manifest incl. `maskable`; 180 for the iOS `apple-touch-icon`). Generated PNGs (blood-red field, dark moon, white fangs). |
 | `manifest.json` | PWA manifest: name/short_name/description, `start_url`/`scope`/`id` (all relative so it works under a Pages subpath), `standalone`, colors, and PNG icons (`any` + `maskable`). Drives "Add to Home Screen". |
-| `sw.js` | Service worker. `CACHE_NAME` = `vampire-chronicle-v56`. Precaches assets (incl. `assets/*.wav`, `assets/icon-*.png` and `assets/fonts/*.woff2`), deletes old caches on activate, network-first for navigations + same-origin html/js/css/json (avoids version skew), stale-while-revalidate for other assets. **Does not `skipWaiting()` on install** — it waits so the page can offer "tap to update", and calls `skipWaiting()` only on a `SKIP_WAITING` message. |
+| `sw.js` | Service worker. `CACHE_NAME` = `vampire-chronicle-v57`. Precaches assets (incl. `assets/*.wav`, `assets/icon-*.png` and `assets/fonts/*.woff2`), deletes old caches on activate, network-first for navigations + same-origin html/js/css/json (avoids version skew), stale-while-revalidate for other assets. **Does not `skipWaiting()` on install** — it waits so the page can offer "tap to update", and calls `skipWaiting()` only on a `SKIP_WAITING` message. |
 | `.github/workflows/pages.yml` | GitHub Actions workflow: on push to `main`, runs `npm test` then deploys the repo root to **GitHub Pages**. Requires Pages Source = "GitHub Actions" (one-time repo setting). |
 | `.github/workflows/ci.yml` | CI workflow: on push to `main` and on PRs, runs `npm ci` → `npm test` → `npm run lint`. |
 | `tests/logic.test.js` | Unit tests for `logic.js` (escaping, tiers, prompt text, markdown, dice, `resolveTraitAction`, `rollMeaning`, `pickSuggestions`, `fillTemplate`, `traitForms`, `candleStates`, `trackMarks`, `monogram`, `promptActions`, the turn stages (`nextStage`/`prevStage`/`normTurn`/`splitActions`), reminders/`countFrom`, `promptVignette` (incl. every Prompt maps to a known picture), `eraFor`, state normalization `normalizeState`/`normMem`/`defaultState`, the second game's idea packs, and the second game: change parsing, effects, travel, tiers, the bottom-of-Arc rule, the Coffin, the Worm (generated and hand-made), and a check that all 95 Prompts parse). |
@@ -106,6 +106,7 @@ A single source of truth, serialized to `localStorage` under the **active save s
 - `turn` (`{ stage, done[] }`): where the player is in tonight's ritual —
   `stage` ∈ `TYOV.STAGES`, `done` = step-card keys already ticked. Normalised by
   `normTurn` (no Prompt yet ⇒ `roll`). Rolls/jumps reset it to `reveal`.
+- `rewrittenEnding` (string): 10b's “rewrite the ending as you like” — offered at game over while the `loseFirst` Resource is still held (`heldArtifact`, `#btnRewriteEnd` → `openRewriteEnding`, a sheet with a textarea); replaces the book's ending page.
 - `nextPrompt` (0, or 10 after 48c's “abandon this Earth”: the next Roll goes there without dice — `goToPendingPrompt`).
 - `currentName`, `boxedExp`, `currentJournal`, `activeTab` (last-viewed tab:
   `play`|`character`|`diary`|`journal`|`settings`, restored on load).
@@ -585,7 +586,7 @@ under that subpath. Every asset the SW precaches must stay same-origin/relative.
 ### Bumping the service worker cache
 If you change any cached asset (`index.html`, `styles.css`, `logic.js`,
 `app.js`, `data.js`, `manifest.json`, `assets/*.wav`, `assets/icon-*.png`), bump
-`CACHE_NAME` in `sw.js` (currently `-v56`). Bumping it is also what makes the
+`CACHE_NAME` in `sw.js` (currently `-v57`). Bumping it is also what makes the
 deployed `sw.js` byte-different, which is what triggers the tap-to-update toast
 for existing installs. The SW also network-first-loads navigations, so updates
 generally land on next load even without a bump — but bump for certainty, and
@@ -754,7 +755,7 @@ until it lands.)*
 
 **Keepsake book** — a printable book of the chronicle for both games (cover, contents, nights with drawings, traits/Arcs, an ending page); print or save as PDF.
 
-**TYOV full-Prompt audit** — all 222 entries checked against the steps offered: ~60 fixed (e.g. 1b/4c/26a convert a mortal to immortal, 3c Character→Resource, 7b/32b create mortals, 8c and seven others “new name”, 13a/14b/31b/42b/46b/50a/55a/67a missed Skills/Resources, 15c/53c Marks, 17a/17c/23c/27c/36b kills, 23b/46c/15c Resource losses, 52a gain a Memory slot, 48c abandon this Earth → Prompt 10, Memory rewrites 11c/24b/29b/33b/39a–c/43b/51a/54b/67b/70b, trait rewrites 2c/11b/37c/62a, “no Experience” on 24b/37a/43b/54b, Diary keep on 43c; false steps removed: kill on 1c/10a/48a, Memory strike on 39a/51a). Then the leftovers: 51c un-aging mortals and 10b's “lose this item first” artifact are tracked (badges, sheet toggles, picker order). Still the player's job: 39c (a sheet from an earlier game).
+**TYOV full-Prompt audit** — all 222 entries checked against the steps offered: ~60 fixed (e.g. 1b/4c/26a convert a mortal to immortal, 3c Character→Resource, 7b/32b create mortals, 8c and seven others “new name”, 13a/14b/31b/42b/46b/50a/55a/67a missed Skills/Resources, 15c/53c Marks, 17a/17c/23c/27c/36b kills, 23b/46c/15c Resource losses, 52a gain a Memory slot, 48c abandon this Earth → Prompt 10, Memory rewrites 11c/24b/29b/33b/39a–c/43b/51a/54b/67b/70b, trait rewrites 2c/11b/37c/62a, “no Experience” on 24b/37a/43b/54b, Diary keep on 43c; false steps removed: kill on 1c/10a/48a, Memory strike on 39a/51a). Then the leftovers: 51c un-aging mortals and 10b's “lose this item first” artifact are tracked (badges, sheet toggles, picker order). At game over, holding that artifact offers “Rewrite the ending” (shown on the book's last page). Still the player's job: 39c (a sheet from an earlier game).
 
 **Second game: So You’ve Met a Thousand Year Old Vampire** — a game chooser
 for new chronicles; card-deck setup (four Lives, meeting the Vampire,

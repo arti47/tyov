@@ -1173,7 +1173,9 @@ function tyovBook() {
             (state.currentPrompt ? ' · last at Prompt ' + state.currentPrompt : ''),
         nights: nights,
         sections: sections,
-        ending: state.gameOver
+        ending: state.gameOver && (state.rewrittenEnding || '').trim() && heldArtifact()
+            ? { art: 'art-hero', title: 'The ending, rewritten', text: state.rewrittenEnding.trim() + '\n*Rewritten with ' + (heldArtifact().text || 'the artifact') + ', as Prompt 10b allows.*' }
+            : state.gameOver
             ? { art: 'art-grave', title: 'The game is over', text: state.display.promptText || '' }
             : { art: 'art-hero', title: 'The night goes on', text: 'This chronicle is not finished. The vampire is still out there.' }
     };
@@ -1219,6 +1221,26 @@ function renderKeepsake(b) {
         toc.slice(1).map(function (t) { return '<li>' + escapeHtml(t) + '</li>'; }).join('') + '</ol></section>';
     var i = html.indexOf('</section>') + '</section>'.length;
     return html.slice(0, i) + contents + html.slice(i);
+}
+
+// 10b: "If you still have it when you achieve any game-ending result, you may
+// rewrite the ending as you like."
+function heldArtifact() {
+    return state.resources.filter(function (r) { return r.loseFirst && !r.lost; })[0] || null;
+}
+function openRewriteEnding() {
+    var art = heldArtifact();
+    if (!art || !state.gameOver) return;
+    editCtx = null;
+    setText('editSheetTitle', 'Rewrite the ending');
+    el('editSheetBody').innerHTML =
+        '<p class="section-help is-open">You still hold <b>' + escapeHtml(art.text || 'the artifact') + '</b>. Prompt 10b lets you rewrite the ending as you like. It replaces the last page of your book.</p>' +
+        '<textarea id="rewriteEndText" class="autogrow page-textarea" rows="6" placeholder="How does it really end?" ' +
+            'oninput="state.rewrittenEnding = this.value; autoGrow(this)">' + escapeHtml(state.rewrittenEnding || '') + '</textarea>' +
+        '<div class="sheet-actions"><button onclick="closeEditSheet(); renderNight(); persist()">Done</button></div>';
+    openEditSheetEl();
+    var ta = el('rewriteEndText');
+    if (ta) { autoGrow(ta); ta.focus(); }
 }
 
 function openKeepsake() {
@@ -3794,6 +3816,11 @@ function renderNight() {
     if (art) art.toggleAttribute('hidden', !state.gameOver);
     var endA = el('endActions');
     if (endA) endA.hidden = !state.gameOver;
+    var rw = el('btnRewriteEnd'), art = heldArtifact();
+    if (rw) {
+        rw.hidden = !(state.gameOver && art);
+        if (art) rw.textContent = (state.rewrittenEnding || '').trim() ? 'Change your rewritten ending' : 'Rewrite the ending (you hold ' + (art.text || 'the artifact') + ')';
+    }
     var rb = el('btnRoll');
     if (rb) {
         rb.hidden = !!state.gameOver;
