@@ -773,7 +773,7 @@ until it lands.)*
 
 **Appendix One step audit** — all 261 alternative entries and the 5 starts checked against their step cards; 42 corrected in `ALT_FIXES` (e.g. 37b lose/change a Mark, 38a mortal → immortal + strike all mortals, 46b no Experience, 48a/55c/70c/78a/88a kills, 51a/51c/69c hazy/vast/primal, 65b/66b strike the child, 106b three Skills, start D cross off all mortals).
 
-**Appendix One alternatives** — Read offers “Choose an alternative Prompt”: any of the 136 contributed alternatives in place of the book's Prompt (its later entries follow later visits), the five alternate starts on the first Prompt, and the alternate endings A–D on 72–80; swaps persist, are undoable and are labelled in the Chronicle, book and exports.
+**Appendix One alternatives** — Read offers “Choose an alternative Prompt”: any of the 136 contributed alternatives in place of the book's Prompt (its later entries follow later visits), the five alternate starts on the first Prompt, and the alternate endings A–E on 72–80 (E: see below); swaps persist, are undoable and are labelled in the Chronicle, book and exports.
 
 **Rulebook check** — data.js verified against the full rulebook text: all 222 entries match word for word. Fixed: landing on a Prompt whose entries are all used now moves on to the next Prompt automatically, as the rules say (was a placeholder + offer). Confirmed faithful: first roll counts from Prompt 1 (Appendix Six example), group play's 2d10 and shared entries (Appendix Five).
 
@@ -909,7 +909,7 @@ measured text ≥ 4.5:1 in both themes, inline colour styles → classes.
 - **A5** "Strings (-1)" relabeled to a neutral "Step Back" (`stepBackOnePrompt`).
 - **A6** Faithful Diary: frozen Experiences, auto Diary Resource (`isDiary`),
   4-cap, and lose-Resource-strikes-Memories.
-- **A7** Removed the unfounded "2nd Season" (and the Diary "Expand Limit").
+- **A7** Removed the unfounded "2nd Season" (and the Diary "Expand Limit"). A second season now exists only through Appendix One's ending E (see above).
 - **A8/A12** Doom-dots tooltip (Prompt-98 lifespan) + periodic old-age nudge.
 - **A9** Auto-advance offer once all three tiers are answered.
 - **A10** Optional-end note on Prompt 69c.
