@@ -674,7 +674,7 @@
         function pick(a) { return a[Math.floor(rng() * a.length)]; }
         function int(lo, hi) { return lo + Math.floor(rng() * (hi - lo + 1)); }
         var cs = int(4, 8);
-        var w = { len: len, brackets: [], times: [], arrows: [], clitellum: { start: cs, end: cs + 2 } };
+        var w = { len: len, events: [], brackets: [], times: [], arrows: [], clitellum: { start: cs, end: cs + 2, note: '' } };
         var b1 = int(cs + 4, Math.floor(len / 2)), b2 = int(Math.floor(len / 2) + 2, len - 5);
         w.brackets.push({ start: b1, end: b1 + int(1, 3), note: pick(WORM_SCENES) });
         w.brackets.push({ start: b2, end: b2 + int(1, 3), note: pick(WORM_SCENES) });
@@ -696,13 +696,47 @@
     }
 
     // What the Worm says about cell `i` (1-based).
+    // Repair a Worm (generated or hand-made): cells inside 1..len, brackets in
+    // order, arrows pointing back, no duplicates. The book suggests 20–40
+    // cells; the editor allows 10–60. Missing parts are simply absent.
+    function symaWormNormalize(w) {
+        if (!w) return null;
+        var len = Math.max(10, Math.min(60, Math.round(Number(w.len) || 24)));
+        function cell(n) { n = Math.round(Number(n)); return n >= 1 && n <= len ? n : 0; }
+        function note(t) { return String(t == null ? '' : t).trim().slice(0, 140); }
+        var out = { len: len, events: [], brackets: [], times: [], arrows: [], clitellum: null };
+        (w.events || []).forEach(function (e) { var at = cell(e.at); if (at && note(e.note)) out.events.push({ at: at, note: note(e.note) }); });
+        (w.brackets || []).forEach(function (b) {
+            var a = cell(b.start), z = cell(b.end);
+            if (!a || !z) return;
+            out.brackets.push({ start: Math.min(a, z), end: Math.max(a, z), note: note(b.note) || 'One scene' });
+        });
+        (w.times || []).forEach(function (t) { var at = cell(t.at); if (at && note(t.note)) out.times.push({ at: at, note: note(t.note) }); });
+        (w.arrows || []).forEach(function (a) {
+            var f = cell(a.from), to = cell(a.to);
+            if (!f || !to || f === to) return;
+            var hi = Math.max(f, to), lo = Math.min(f, to);
+            if (!out.arrows.some(function (x) { return x.from === hi && x.to === lo; })) out.arrows.push({ from: hi, to: lo, note: note(a.note) });
+        });
+        if (w.clitellum) {
+            var c1 = cell(w.clitellum.start), c2 = cell(w.clitellum.end || w.clitellum.start);
+            if (c1 && c2) out.clitellum = { start: Math.min(c1, c2), end: Math.max(c1, c2), note: note(w.clitellum.note) };
+        }
+        var by = function (k) { return function (a, b) { return a[k] - b[k]; }; };
+        out.events.sort(by('at')); out.times.sort(by('at')); out.brackets.sort(by('start')); out.arrows.sort(by('from'));
+        return out;
+    }
+
     function symaWormCell(w, i) {
         if (!w) return null;
         var notes = [];
-        if (i >= w.clitellum.start && i <= w.clitellum.end) notes.push({ kind: 'clitellum', text: 'The clitellum: something changes for good.' });
+        if (w.clitellum && i >= w.clitellum.start && i <= w.clitellum.end) {
+            notes.push({ kind: 'clitellum', text: w.clitellum.note || 'The clitellum: something changes for good.' });
+        }
+        (w.events || []).forEach(function (e) { if (e.at === i) notes.push({ kind: 'event', text: e.note }); });
         w.brackets.forEach(function (b) { if (i >= b.start && i <= b.end) notes.push({ kind: 'bracket', text: b.note }); });
         w.times.forEach(function (t) { if (t.at === i) notes.push({ kind: 'time', text: t.note }); });
-        w.arrows.forEach(function (a) { if (a.from === i) notes.push({ kind: 'arrow', to: a.to, text: 'Something from night ' + a.to + ' returns.' }); });
+        w.arrows.forEach(function (a) { if (a.from === i) notes.push({ kind: 'arrow', to: a.to, text: a.note || 'Something from night ' + a.to + ' returns.' }); });
         if (i === w.len) notes.push({ kind: 'end', text: 'The end of the Worm: the story ends here.' });
         return notes;
     }
@@ -746,7 +780,8 @@
         symaEligibleArcs: symaEligibleArcs,
         symaCoffin: symaCoffin,
         symaWorm: symaWorm,
-        symaWormCell: symaWormCell
+        symaWormCell: symaWormCell,
+        symaWormNormalize: symaWormNormalize
     };
 
     if (typeof module !== 'undefined' && module.exports) {

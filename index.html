@@ -382,7 +382,7 @@
                     <details class="syma-options">
                         <summary>Optional rules</summary>
                         <label><input type="checkbox" id="symaBloody"> An especially bloody game (count the first roll from Prompt 1)</label>
-                        <label><input type="checkbox" id="symaWormOn"> Play with a Worm (a story track of 24 cells)</label>
+                        <label><input type="checkbox" id="symaWormOn"> Play with a Worm (a story track of 24 cells — redesign it any time on the You tab)</label>
                         <label><input type="checkbox" id="symaBecome"> Become a vampire after surviving <input type="number" id="symaBecomeN" min="1" max="9" value="3"> Coffin checks</label>
                         <label><input type="checkbox" id="symaSpeedrun"> Victim Speedrun (a six-sided Death Die; Check the Coffin every night)</label>
                     </details>
@@ -666,7 +666,7 @@
             </section>
             <section class="syma-room v-room" data-room="worm" hidden>
                 <div class="room-head"><button type="button" class="room-back" onclick="symaOpenRoom(null)" aria-label="Back"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg></button><h2>The Worm</h2></div>
-                <p class="section-help is-open">Each night fills the next cell. Brackets are one scene; arrows bring back an earlier night; the clitellum is a turning point.</p>
+                <p class="section-help is-open">Each night fills the next cell. Events are set to happen; brackets are one scene; time jumps pass time; arrows bring back an earlier night; the clitellum is a turning point. The last cell ends the story.</p>
                 <div id="symaWorm"></div>
             </section>
         </div>
@@ -818,7 +818,7 @@
                 </div>
                 <h3 class="sub-head">Optional rules</h3>
                 <div class="keeper-grid">
-                    <span><span id="symaWormState"></span> <button class="btn-small btn-strike" onclick="symaToggleWorm()">Add / remove the Worm</button></span>
+                    <span><span id="symaWormState"></span> <button class="btn-small btn-strike" onclick="closeKeeper(); showTab('character'); symaOpenRoom('worm')">Design the Worm</button></span>
                     <label><input type="checkbox" id="symaOptSpeed" onchange="symaSetOpts()"> Victim Speedrun</label>
                     <label>Become a vampire after <input type="number" id="symaOptBecome" min="0" max="9" onchange="symaSetOpts()"> survived checks (0 = off)</label>
                 </div>

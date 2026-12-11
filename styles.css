@@ -3329,3 +3329,30 @@ body.game-syma #panel-journal > :not(.syma-only) { display: none !important; }
     .syma-night .stage { animation: none !important; }
 }
 .xp-btn .xp-tag, .rv-arc .xp-tag { align-self: flex-start; }
+
+/* Worm editor */
+.worm-edit { margin-top: var(--sp-4); border-top: 1px solid var(--border); padding-top: var(--sp-3); }
+.worm-edit > summary { cursor: pointer; display: flex; align-items: center; gap: 8px; font-family: var(--font-display); letter-spacing: 0.06em; color: var(--gold); list-style: none; }
+.worm-edit > summary::-webkit-details-marker { display: none; }
+.worm-edit > summary .ico { width: 18px; height: 18px; }
+.worm-len { display: flex; align-items: center; gap: 8px; margin: var(--sp-2) 0; }
+.worm-len input { width: 5em; }
+.worm-add { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: var(--sp-3); }
+.worm-add select { grid-column: 1 / -1; }
+.worm-add #wormNote { grid-column: 1 / -1; }
+.worm-add #wormB[hidden] { display: none; }
+.worm-add button { grid-column: 1 / -1; }
+@media (min-width: 560px) {
+    .worm-add { grid-template-columns: 9em 6em 6em 1fr auto; }
+    .worm-add select, .worm-add #wormNote, .worm-add button { grid-column: auto; }
+}
+.worm-parts { list-style: none; padding: 0; margin: 0 0 var(--sp-3); display: flex; flex-direction: column; gap: 6px; }
+.worm-part { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--border); border-left-width: 3px; border-radius: var(--r-md); background: var(--surface-2); font-size: 0.9rem; }
+.worm-part span { flex: 1; min-width: 0; }
+.worm-part .mini { flex: 0 0 auto; width: auto; padding: 3px 10px; }
+.worm-part-clitellum { border-left-color: var(--accent-ink); }
+.worm-part-events { border-left-color: var(--gold); }
+.worm-part-brackets { border-left-color: var(--steel); }
+.worm-part-times { border-left-color: var(--moss); }
+.worm-part-arrows { border-left-color: var(--amber-ink); }
+.worm-event { color: var(--gold); font-style: normal; }

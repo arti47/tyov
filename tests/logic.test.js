@@ -470,3 +470,25 @@ test('SYMA: every Prompt in the book is readable by the rules engine', () => {
         if (n <= 85) assert.ok(P[n].c && T.symaParseChanges(P[n].c.text).some((c) => c.newArc) || n === 28, 'c of ' + n);
     }
 });
+
+test('SYMA: a hand-made Worm is repaired and read cell by cell', () => {
+    const { symaWormNormalize, symaWormCell } = require('../logic.js');
+    const w = symaWormNormalize({
+        len: 99,
+        events: [{ at: 3, note: 'Grandma returns' }, { at: 70, note: 'out of range' }, { at: 4, note: '  ' }],
+        brackets: [{ start: 9, end: 6, note: 'Two years in Île Saint-Joseph' }],
+        times: [{ at: 5, note: 'Years pass' }],
+        arrows: [{ from: 2, to: 8 }, { from: 8, to: 2 }, { from: 4, to: 4 }],
+        clitellum: { start: 7, end: 7, note: 'I realize the Vampire is a vampire' }
+    });
+    assert.strictEqual(w.len, 60);                       // clamped
+    assert.deepStrictEqual(w.events, [{ at: 3, note: 'Grandma returns' }]);
+    assert.deepStrictEqual(w.brackets, [{ start: 6, end: 9, note: 'Two years in Île Saint-Joseph' }]);
+    assert.deepStrictEqual(w.arrows, [{ from: 8, to: 2, note: '' }]); // pointed back, deduplicated
+    const c7 = symaWormCell(w, 7).map((n) => n.kind);
+    assert.ok(c7.includes('clitellum') && c7.includes('bracket'));
+    assert.ok(symaWormCell(w, 8).some((n) => n.kind === 'arrow' && n.to === 2));
+    assert.ok(symaWormCell(w, 3).some((n) => n.kind === 'event'));
+    assert.strictEqual(symaWormNormalize({ len: 24, clitellum: null }).clitellum, null);
+    assert.deepStrictEqual(symaWormCell(symaWormNormalize({ len: 20 }), 20).map((n) => n.kind), ['end']);
+});

@@ -73,6 +73,7 @@ function symaNormalize(d) {
     s.turn = Object.assign(symaDefault().turn, s.turn || {});
     if (!(s.prompt > 0)) s.turn.stage = 'roll';
     s.opts = Object.assign(symaDefault().opts, s.opts || {});
+    s.opts.worm = TYOV.symaWormNormalize(s.opts.worm);
     return s;
 }
 
@@ -267,7 +268,7 @@ function symaFinishSetup() {
     syma.opts.speedrun = checked('symaSpeedrun');
     if (syma.opts.speedrun) syma.coffin = [symaRoll(6)];
     syma.opts.becomeAfter = checked('symaBecome') ? Math.max(1, Number(val('symaBecomeN')) || 3) : 0;
-    if (checked('symaWormOn')) syma.opts.worm = TYOV.symaWorm(24);
+    if (checked('symaWormOn')) syma.opts.worm = TYOV.symaWormNormalize(TYOV.symaWorm(24));
     syma.settings = collectSettings();
     el('symaSetup').style.display = 'none';
     setVal('currentName', syma.currentName);
@@ -1076,17 +1077,124 @@ function symaRenderWorm() {
     var box = el('symaWorm');
     if (!box) return;
     var w = syma.opts.worm;
-    if (!w) { box.innerHTML = '<p class="empty-note">No Worm in this game. Add one in Keeper’s tools.</p>'; return; }
+    if (!w) {
+        box.innerHTML = '<p class="empty-note">No Worm in this game.</p>' +
+            '<div class="end-choices"><button onclick="symaWormNew(\'blank\')">Design a Worm</button>' +
+            '<button class="btn-strike" onclick="symaWormNew(\'random\')">Roll a random Worm</button></div>';
+        return;
+    }
     var html = '';
     for (var i = 1; i <= w.len; i++) {
         var notes = TYOV.symaWormCell(w, i);
         var night = syma.nights[i - 1];
         var cls = 'worm-cell' + (night ? ' is-done' : '') + (i === syma.nights.length + 1 ? ' is-now' : '') +
-            (i >= w.clitellum.start && i <= w.clitellum.end ? ' is-clitellum' : '');
+            (w.clitellum && i >= w.clitellum.start && i <= w.clitellum.end ? ' is-clitellum' : '');
         html += '<li class="' + cls + '"><span class="worm-i">' + i + '</span><span class="worm-p">' + (night ? night.prompt + night.tier : '') + '</span>' +
             '<span class="worm-notes">' + notes.map(function (n) { return '<span class="worm-note worm-' + n.kind + '">' + escapeHtml(n.text) + '</span>'; }).join('') + '</span></li>';
     }
-    box.innerHTML = '<ol class="worm-track">' + html + '</ol>';
+    box.innerHTML = '<ol class="worm-track">' + html + '</ol>' + symaWormEditorHtml(w);
+    symaWormKind();
+}
+
+// ---- The Worm editor (Appendix VI: events, time, connectors, brackets, clitellum) ----
+var wormEditOpen = false;
+var WORM_KINDS = {
+    event:     { label: 'Event',      a: 'At cell',   b: '',             note: 'What happens, e.g. “Grandma returns”', needNote: true },
+    bracket:   { label: 'Scene',      a: 'From cell', b: 'to cell',      note: 'The scene, e.g. “Two years in Île Saint-Joseph”', needNote: false },
+    time:      { label: 'Time jump',  a: 'At cell',   b: '',             note: 'How much time, e.g. “Years pass”', needNote: true },
+    arrow:     { label: 'Arrow back', a: 'From cell', b: 'back to cell', note: 'Optional: what returns, e.g. “My car!”', needNote: false },
+    clitellum: { label: 'Clitellum',  a: 'From cell', b: 'to cell',      note: 'Optional: the turning point', needNote: false }
+};
+function symaWormEditorHtml(w) {
+    var parts = [];
+    if (w.clitellum) parts.push({ k: 'clitellum', i: 0, t: 'Clitellum, cells ' + w.clitellum.start + (w.clitellum.end !== w.clitellum.start ? '–' + w.clitellum.end : '') + (w.clitellum.note ? ': ' + w.clitellum.note : '') });
+    w.events.forEach(function (e, i) { parts.push({ k: 'events', i: i, t: 'Cell ' + e.at + ': ' + e.note }); });
+    w.brackets.forEach(function (b, i) { parts.push({ k: 'brackets', i: i, t: 'Cells ' + b.start + '–' + b.end + ': ' + b.note }); });
+    w.times.forEach(function (t, i) { parts.push({ k: 'times', i: i, t: 'Cell ' + t.at + ': ' + t.note }); });
+    w.arrows.forEach(function (a, i) { parts.push({ k: 'arrows', i: i, t: 'Cell ' + a.from + ' → back to ' + a.to + (a.note ? ': ' + a.note : '') }); });
+    return '<details class="worm-edit"' + (wormEditOpen ? ' open' : '') + ' ontoggle="wormEditOpen = this.open">' +
+        '<summary>' + ico('i-quill') + 'Design this Worm</summary>' +
+        '<p class="section-help is-open">Set its length, then place what you want the story to pass through. Notes show on the night they land on.</p>' +
+        '<div class="worm-len">Length <input type="number" id="wormLen" min="10" max="60" value="' + w.len + '"> cells ' +
+            '<button class="btn-small btn-strike" onclick="symaWormSetLen()">Set</button></div>' +
+        '<div class="worm-add">' +
+            '<select id="wormKind" onchange="symaWormKind()" aria-label="What to add">' + Object.keys(WORM_KINDS).map(function (k) {
+                return '<option value="' + k + '">' + WORM_KINDS[k].label + '</option>';
+            }).join('') + '</select>' +
+            '<input type="number" id="wormA" min="1" max="' + w.len + '" aria-label="Cell">' +
+            '<input type="number" id="wormB" min="1" max="' + w.len + '" aria-label="Second cell">' +
+            '<input type="text" id="wormNote" maxlength="140">' +
+            '<button onclick="symaWormAdd()">Add</button></div>' +
+        '<ul class="worm-parts">' + (parts.length ? parts.map(function (p) {
+            return '<li class="worm-part worm-part-' + p.k + '"><span>' + escapeHtml(p.t) + '</span>' +
+                '<button class="mini" onclick="symaWormRemove(\'' + p.k + '\',' + p.i + ')">Remove</button></li>';
+        }).join('') : '<li class="t-empty">Nothing placed yet.</li>') + '</ul>' +
+        '<div class="end-choices"><button class="btn-strike" onclick="symaWormNew(\'random\')">Roll a random Worm</button>' +
+            '<button class="btn-strike" onclick="symaWormNew(\'blank\')">Start blank</button>' +
+            '<button class="btn-strike danger-text" onclick="symaWormNew(null)">Remove the Worm</button></div>' +
+        '</details>';
+}
+function symaWormKind() {
+    var k = WORM_KINDS[val('wormKind')] || WORM_KINDS.event;
+    var a = el('wormA'), b = el('wormB'), n = el('wormNote');
+    if (!a) return;
+    a.placeholder = k.a;
+    b.placeholder = k.b;
+    b.hidden = !k.b;
+    n.placeholder = k.note;
+}
+function symaWormSave(w, msg) {
+    syma.opts.worm = TYOV.symaWormNormalize(w);
+    wormEditOpen = true;
+    symaRenderAll();
+    symaPersist();
+    if (msg) toast(msg, 'info');
+}
+function symaWormNew(kind) {
+    var go = function () {
+        symaPushUndo();
+        if (kind === 'random') symaWormSave(TYOV.symaWorm(24), 'A new random Worm.');
+        else if (kind === 'blank') symaWormSave({ len: 24 }, 'A blank Worm of 24 cells — place your events.');
+        else { syma.opts.worm = null; symaRenderAll(); symaPersist(); }
+    };
+    if (syma.opts.worm) {
+        showConfirm({ title: kind ? 'Replace this Worm?' : 'Remove the Worm?', message: 'Everything placed on it will be lost (Undo can bring it back).',
+            confirmLabel: kind ? 'Replace' : 'Remove', onConfirm: go });
+    } else go();
+}
+function symaWormSetLen() {
+    var n = parseInt(val('wormLen'), 10);
+    if (!(n >= 10 && n <= 60)) { toast('A Worm can be 10 to 60 cells long (the book suggests 20–40).', 'warn'); return; }
+    if (n < syma.nights.length) { toast('You have already played ' + syma.nights.length + ' nights.', 'warn'); return; }
+    symaPushUndo();
+    var w = JSON.parse(JSON.stringify(syma.opts.worm));
+    w.len = n;
+    symaWormSave(w, 'The Worm is ' + n + ' cells long.');
+}
+function symaWormAdd() {
+    var kind = val('wormKind');
+    var k = WORM_KINDS[kind];
+    var w = syma.opts.worm;
+    var a = parseInt(val('wormA'), 10), b = parseInt(val('wormB'), 10), note = val('wormNote').trim();
+    if (!(a >= 1 && a <= w.len)) { toast('Choose a cell from 1 to ' + w.len + '.', 'warn'); return; }
+    if (k.b && !(b >= 1 && b <= w.len)) b = kind === 'arrow' ? 0 : a;
+    if (kind === 'arrow' && (!b || b === a)) { toast('An arrow joins two different cells.', 'warn'); return; }
+    if (k.needNote && !note) { toast('Write what happens there.', 'warn'); return; }
+    symaPushUndo();
+    var next = JSON.parse(JSON.stringify(w));
+    if (kind === 'event') next.events.push({ at: a, note: note });
+    if (kind === 'time') next.times.push({ at: a, note: note });
+    if (kind === 'bracket') next.brackets.push({ start: a, end: b, note: note });
+    if (kind === 'arrow') next.arrows.push({ from: a, to: b, note: note });
+    if (kind === 'clitellum') next.clitellum = { start: a, end: b, note: note };
+    symaWormSave(next);
+    setVal('wormNote', '');
+}
+function symaWormRemove(k, i) {
+    symaPushUndo();
+    var w = JSON.parse(JSON.stringify(syma.opts.worm));
+    if (k === 'clitellum') w.clitellum = null; else w[k].splice(i, 1);
+    symaWormSave(w);
 }
 
 // ---- Chronicle: the Arcs, and the nights ----
@@ -1202,7 +1310,7 @@ function symaSetSkulls() {
 }
 function symaToggleWorm() {
     symaPushUndo();
-    syma.opts.worm = syma.opts.worm ? null : TYOV.symaWorm(24);
+    syma.opts.worm = syma.opts.worm ? null : TYOV.symaWormNormalize(TYOV.symaWorm(24));
     symaRenderAll();
     symaPersist();
 }
