@@ -603,23 +603,40 @@
     // turn into tappable steps. Nothing here changes state.
     function symaEffects(text) {
         var t = String(text || '').replace(/\s+/g, ' ');
-        var e = { skulls: 0, removeSkulls: 0, coffin: /\bCheck the Coffin\b/i.test(t),
+        var e = { skulls: 0, removeSkulls: 0, coffin: /\bCheck(?:ing)? the Coffin\b/i.test(t),
             story: /\bTells? (?:a|A|the) Story\b|\bTell a Story\b/.test(t), relSkulls: [], createRel: null,
             ending: /\bEnd the game\b|\bthe game is over\b|\byou may end the game\b|\bend the game\b/i.test(t),
-            rtn: null, lasting: /\bfor the rest of the game\b|\btil the end of the game\b|\bfrom now (?:on|until)\b|\bevery time\b/i.test(t),
+            rtn: null, lasting: /\bfor the rest of the game\b|\btil the end of the game\b|\bfrom now (?:on|until)\b|\bevery time\b|\bif you ever\b|\bever (?:has|have) to\b|\bin a future\b|\bwith each successive Prompt\b|\bcontinue until\b/i.test(t),
             setSkullsD10: /\bset your Skull count\b/i.test(t), addD6: /\bplace it in the Coffin alongside\b/i.test(t),
             rollFrom: 0, goBack3d10: /\broll the ten-sided die three times\b/i.test(t), goTo: 0, proxy: /\bin lieu of Checking the Coffin for yourself\b/i.test(t) };
-        t.replace(/\btake (a|an|one|two|three|four|five|\d+) skulls?\b/gi, function (m, n) { e.skulls += numWord(n); return m; });
-        t.replace(/\bremove (a|one|two|three|\d+) skulls?\b/gi, function (m, n) { e.removeSkulls += numWord(n); return m; });
-        t.replace(/\b(add|give)\s+(?:(that|the|this|each|every|all|a|them|him|her)\s+(?:relationships?\s+)?)?(a|an|one|two|three|four|five|\d+)\s+skulls?(?:\s+to\s+(each|every|all|that|the|this|a)\b)?/gi,
+        // Skulls to take now — not ones promised for later ("if you ever…",
+        // "the next Betrayal in the next four Prompt rolls…").
+        sentences(t).forEach(function (sen) {
+            if (/\bif you ever\b|\bnext\b[^.]*\bPrompt|\bfuture\b/i.test(sen)) return;
+            sen.replace(/\btake (a|an|one|two|three|four|five|six|\d+) skulls?\b/gi, function (m, n) { e.skulls += numWord(n); return m; });
+        });
+        t.replace(/\b(?:remove|lose) (a|one|two|three|\d+) skulls?\b/gi, function (m, n) { e.removeSkulls += numWord(n); return m; });
+        // 36c: "Set your own Skulls to three."
+        var ss = t.match(/\bSet your (?:own )?Skulls to (\w+)/i);
+        e.setSkulls = ss ? numWord(ss[1]) : 0;
+        // 51c: "Erase a Relationship; they never existed."
+        e.eraseRel = /\bErase a Relationship\b/i.test(t);
+        if (/\bgive (?:them|it|him|her) that many Skulls\b/i.test(t)) e.relSkulls.push({ n: 'd10', each: false });
+        t.replace(/\b(add|give)\s+(?:(that|the|this|each|every|all|a|them|him|her|it)\s+(?:relationships?\s+)?)?(a|an|one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+skulls?(?:\s+to\s+(each|every|all|that|the|this|a)\b)?/gi,
             function (m, verb, who1, n, who2) {
                 var who = (who2 || who1 || '').toLowerCase();
                 e.relSkulls.push({ n: numWord(n), each: /each|every|all/.test(who) });
                 return m;
             });
         t.replace(/\bsubtract (a|one|two|three|\d+) skulls? from\b/gi, function (m, n) { e.relSkulls.push({ n: -numWord(n), each: false }); return m; });
-        var cr = t.match(/\bCreate (?:a|an|another|any sort of|any|a new)?\s*(?:new\s+)?(?:(Mundane|Unusual|Supernatural)(?:\s+or\s+(Mundane|Unusual|Supernatural))?\s+)?Relationships?\b/i);
-        if (cr) e.createRel = cr[1] ? [cr[1].toLowerCase()].concat(cr[2] ? [cr[2].toLowerCase()] : []) : ['any'];
+        // "Create a Relationship", "Create a dangerous Unusual, or Supernatural
+        // Relationship", "Create what seems to be a Mundane Relationship"…
+        var cr = t.match(/\bcreate\b(?!\s+(?:a\s+new\s+|an?\s+)?Arc\b)([^.]{0,60}?)\bRelationships?\b/i) ||
+            t.match(/\bMake\b[^.]{0,60}?\binto an? ([^.]{0,30}?)\bRelationship\b/i); // 36c
+        if (cr) {
+            var kinds = (cr[1].match(/\b(mundane|unusual|supernatural)\b/gi) || []).map(function (k) { return k.toLowerCase(); });
+            e.createRel = kinds.length ? kinds.filter(function (k, i) { return kinds.indexOf(k) === i; }) : ['any'];
+        }
         var rt = t.match(/\breturn to Prompt (\w+)/i) || t.match(/\bgo back to Prompt (\w+)/i);
         if (rt) e.goTo = numWord(rt[1]);
         if (/\bReturn to Normal\b/.test(t)) e.rtn = e.goTo || true;
@@ -652,7 +669,7 @@
                 if (at) out.push({ kind: 'at', n: at, text: s });
                 return;
             }
-            if ((m = s.match(/\b(?:next|at least|within the next|over the next)\s+(few|several|\w+)\s+Prompts\b/i))) {
+            if ((m = s.match(/\b(?:next|at least|within the next|over the next)\s+(few|several|\w+)\s+Prompts?(?:\s+rolls)?\b/i)) && (/Prompts\b|Prompt rolls\b/i.test(m[0]))) {
                 var n = /few|several/i.test(m[1]) ? 3 : numWord(m[1]);
                 if (n) out.push({ kind: 'span', n: n, text: s });
                 return;

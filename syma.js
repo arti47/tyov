@@ -696,12 +696,18 @@ function symaDoSteps(fx) {
     // 28c: "…or randomly choose another third tier Prompt from this game book."
     if (/\bthird tier Prompt\b/i.test(symaEffectText())) s.push({ k: 'alt3', title: 'Draw another third-tier Prompt instead', run: 'symaSwapPrompt()', icon: 'i-shuffle', keep: true });
     if (fx.coffin || (syma.opts.speedrun && !syma.ended)) s.push({ k: 'coffin', title: 'Check the Coffin', run: 'symaOpenCoffin()', icon: 'i-warn', keep: true });
-    if (fx.removeSkulls) s.push({ k: 'remove', title: 'If you survived: remove ' + fx.removeSkulls + ' Skulls', run: 'symaAddSkulls(-' + fx.removeSkulls + ')', icon: 'i-skull' });
+    if (fx.removeSkulls) s.push({ k: 'remove', title: (/if you survive/i.test(symaEffectText()) ? 'If you survived: remove ' : 'Remove ') + fx.removeSkulls + (fx.removeSkulls === 1 ? ' Skull' : ' Skulls'), run: 'symaAddSkulls(-' + fx.removeSkulls + ')', icon: 'i-skull' });
     fx.relSkulls.forEach(function (r, i) {
+        if (r.n === 'd10') {
+            s.push({ k: 'rel' + i, title: 'Roll a d10 and give a Relationship that many Skulls', run: 'symaRelSkullsD10(\'rel' + i + '\')', icon: 'i-die', keep: true });
+            return;
+        }
         var label = (r.n > 0 ? 'Add ' + r.n : 'Remove ' + (-r.n)) + (Math.abs(r.n) === 1 ? ' Skull' : ' Skulls') + (r.each ? ' to each Relationship' : (r.n > 0 ? ' to a Relationship' : ' from a Relationship'));
         s.push({ k: 'rel' + i, title: label, run: r.each ? 'symaRelSkullsAll(' + r.n + ',\'rel' + i + '\')' : 'symaRelSkullsPick(' + r.n + ',\'rel' + i + '\')', icon: 'i-people', keep: true });
     });
     if (fx.createRel) s.push({ k: 'createRel', title: 'Create ' + (fx.createRel[0] === 'any' ? 'a' : fx.createRel.map(function (k) { return 'a ' + k; }).join(' or ')) + ' Relationship', run: 'symaNewRel(\'' + (fx.createRel[0] === 'any' ? 'mundane' : fx.createRel[0]) + '\',\'createRel\')', icon: 'i-person-plus', keep: true });
+    if (fx.setSkulls) s.push({ k: 'setSkullsN', title: 'Set your Skulls to ' + fx.setSkulls, run: 'symaSetSkullsTo(' + fx.setSkulls + ')', icon: 'i-skull', keep: true });
+    if (fx.eraseRel) s.push({ k: 'erase', title: 'Erase a Relationship — they never existed', run: 'symaErasePick()', icon: 'i-people', keep: true });
     if (fx.story) s.push({ k: 'story', title: 'The Vampire Tells a Story', run: 'symaTellStory()', icon: 'i-eye' });
     if (fx.setSkullsD10) s.push({ k: 'setSkulls', title: 'Roll a d10: that is your Skulls now', run: 'symaSetSkullsD10()', icon: 'i-die', keep: true });
     if (fx.addD6) s.push({ k: 'addD6', title: 'Add a hidden d6 to the Coffin', run: 'symaAddD6()', icon: 'i-die', keep: true });
@@ -781,6 +787,34 @@ function symaRelSkullsPick(n, key) {
     }).join('') : '<p class="empty-note">No Relationships in play.</p>') +
         '<div class="sheet-actions"><button class="btn-strike" onclick="symaNewRel(\'mundane\')">+ New Relationship</button><button class="btn-strike" onclick="closeEditSheet()">Cancel</button></div>';
     openEditSheetEl();
+}
+function symaSetSkullsTo(n) {
+    symaPushUndo();
+    syma.skulls = n;
+    symaMark('setSkullsN');
+    symaRenderAll();
+    symaPersist();
+}
+function symaErasePick() {
+    setText('editSheetTitle', 'Erase a Relationship');
+    el('editSheetBody').innerHTML = '<p class="section-help is-open">They never existed: they leave the cast entirely (Undo can bring them back).</p>' +
+        syma.rels.map(function (r) {
+            return '<button type="button" class="tp-row" onclick="symaEraseRel(\'' + r.id + '\')"><b>' + escapeHtml(r.name) + '</b> <i>' + escapeHtml(r.desc) + '</i></button>';
+        }).join('') + '<div class="sheet-actions"><button class="btn-strike" onclick="closeEditSheet()">Cancel</button></div>';
+    openEditSheetEl();
+}
+function symaEraseRel(id) {
+    symaPushUndo();
+    syma.rels = syma.rels.filter(function (r) { return r.id !== id; });
+    closeEditSheet();
+    symaMark('erase');
+    symaRenderAll();
+    symaPersist();
+}
+function symaRelSkullsD10(key) {
+    var n = symaRoll(10);
+    toast('d10 = ' + n + '.', 'info');
+    symaRelSkullsPick(n, key);
 }
 function symaRelSkullsOne(id, n, key) {
     symaPushUndo();

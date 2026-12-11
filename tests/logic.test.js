@@ -547,3 +547,34 @@ test('SYMA: shared-Vampire turns go round the players still in the story', () =>
     ps[0].out = true;
     assert.strictEqual(symaNextTurn(ps, 0), -1);          // nobody left
 });
+
+test('SYMA audit: instructions the first reader missed', () => {
+    const { symaEffects: fx, symaReminders } = require('../logic.js');
+    assert.deepStrictEqual(fx('Create a dangerous Unusual, or Supernatural Relationship.').createRel, ['unusual', 'supernatural']);
+    assert.deepStrictEqual(fx('Create what seems to be a Mundane Relationship.').createRel, ['mundane']);
+    assert.deepStrictEqual(fx('Bring or create Relationships as necessary.').createRel, ['any']);
+    assert.strictEqual(fx('Begin a New Arc with a Life.').createRel, null);
+    assert.deepStrictEqual(fx('Create an Unusual Relationship and give them six Skulls.').relSkulls, [{ n: 6, each: false }]);
+    assert.deepStrictEqual(fx('Make your original Vampire into a Supernatural Relationship and give it five Skulls.').relSkulls, [{ n: 5, each: false }]);
+    assert.deepStrictEqual(fx('Roll the ten-sided die and give them that many Skulls.').relSkulls, [{ n: 'd10', each: false }]);
+    assert.strictEqual(fx('Get it to stay by Checking the Coffin and failing.').coffin, true);
+    // Skulls promised for later are not taken now; they become lasting rules / reminders.
+    const later = fx('Change a Trust to a Secret. Take two Skulls if you ever acquire this treasure.');
+    assert.strictEqual(later.skulls, 0);
+    assert.strictEqual(later.lasting, true);
+    assert.strictEqual(fx('The next Betrayal in the next four Prompt rolls you will confess all and take two Skulls.').skulls, 0);
+    assert.deepStrictEqual(symaReminders('The next Betrayal in the next four Prompt rolls you will confess all and take two Skulls.').map((r) => [r.kind, r.n]), [['span', 4]]);
+    assert.strictEqual(fx('With each successive Prompt, Check the Coffin for a different Relationship.').lasting, true);
+    assert.strictEqual(fx('If that Relationship ever has to Check the Coffin they will, instead, destroy the Vampire.').lasting, true);
+    assert.strictEqual(fx('Take three Skulls. Check the Coffin.').skulls, 3);   // still read normally
+});
+
+test('SYMA audit: Set/Lose Skulls, Make-into Relationship, Erase a Relationship', () => {
+    const { symaEffects: fx } = require('../logic.js');
+    const c36 = fx('Make your original Vampire into a Supernatural Relationship and give it five Skulls. Set your own Skulls to three.');
+    assert.strictEqual(c36.setSkulls, 3);
+    assert.deepStrictEqual(c36.createRel, ['supernatural']);
+    assert.deepStrictEqual(c36.relSkulls, [{ n: 5, each: false }]);
+    assert.strictEqual(fx('Lose a Skull and Check the Coffin.').removeSkulls, 1);
+    assert.strictEqual(fx('Erase a Relationship; they never existed.').eraseRel, true);
+});
