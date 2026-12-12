@@ -114,7 +114,7 @@ because the old first-visit reload re-registered after the bump). Verified by ha
 | `assets/dice.wav`, `assets/page.wav` | Bundled, precached sound effects (dice roll, page turn) — local so audio works offline. Generated lightweight WAVs. |
 | `assets/icon-192.png`, `assets/icon-512.png`, `assets/icon-180.png` | PWA / home-screen icons (192 & 512 for the manifest incl. `maskable`; 180 for the iOS `apple-touch-icon`). Generated PNGs (blood-red field, dark moon, white fangs). |
 | `manifest.json` | PWA manifest: name/short_name/description, `start_url`/`scope`/`id` (all relative so it works under a Pages subpath), `standalone`, colors, and PNG icons (`any` + `maskable`). Drives "Add to Home Screen". |
-| `sw.js` | Service worker. `CACHE_NAME` = `vampire-chronicle-v74`. Precaches assets (incl. `assets/*.wav`, `assets/icon-*.png` and `assets/fonts/*.woff2`), deletes old caches on activate, network-first for navigations + same-origin html/js/css/json (avoids version skew), stale-while-revalidate for other assets. **Does not `skipWaiting()` on install** — it waits so the page can offer "tap to update", and calls `skipWaiting()` only on a `SKIP_WAITING` message. |
+| `sw.js` | Service worker. `CACHE_NAME` = `vampire-chronicle-v75`. Precaches assets (incl. `assets/*.wav`, `assets/icon-*.png` and `assets/fonts/*.woff2`), deletes old caches on activate, network-first for navigations + same-origin html/js/css/json (avoids version skew), stale-while-revalidate for other assets. **Does not `skipWaiting()` on install** — it waits so the page can offer "tap to update", and calls `skipWaiting()` only on a `SKIP_WAITING` message. |
 | `.github/workflows/pages.yml` | GitHub Actions workflow: on push to `main`, runs `npm test` then deploys the repo root to **GitHub Pages**. Requires Pages Source = "GitHub Actions" (one-time repo setting). |
 | `.github/workflows/ci.yml` | CI workflow: on push to `main` and on PRs, runs `npm ci` → `npm test` → `npm run lint`, then installs Chromium and runs `npm run playthrough`. |
 | `tests/logic.test.js` | Unit tests for `logic.js` (escaping, tiers, prompt text, markdown, dice, `resolveTraitAction`, `rollMeaning`, `pickSuggestions`, `fillTemplate`, `traitForms`, `candleStates`, `trackMarks`, `monogram`, `promptActions`, the turn stages (`nextStage`/`prevStage`/`normTurn`/`splitActions`), reminders/`countFrom`, Appendix One `altText`/`altChoices`/`altActions`/`ALT_FIXES` + the data's shape, `promptVignette` (incl. every Prompt maps to a known picture), `eraFor`, state normalization `normalizeState`/`normMem`/`defaultState`, the second game's idea packs, and the second game: change parsing, effects, travel, tiers, the bottom-of-Arc rule, the Coffin, the Worm (generated and hand-made), and a check that all 95 Prompts parse). |
@@ -621,7 +621,7 @@ under that subpath. Every asset the SW precaches must stay same-origin/relative.
   if a theme needs a different value, override it under `body.light-mode`.
   Keep text at **≥ 4.5:1** against `--surface` in both themes.
 - **Header name**: `syncNameDisplay()` mirrors `#currentName` into the title;
-  `editName(open)` toggles the editor; `nameKeydown` closes on Enter/Esc
+  `editName(open)` toggles the editor (and remembers the name it opened with, `nameAtEdit`); `changeName` (Adopt New Name) archives that old name when a new one was typed over it, else archives the current name and clears the field for typing; `nameKeydown` closes on Enter/Esc
   (`preventDefault`, or Enter re-clicks the just-focused title button).
   `syncThemeColor()` keeps `<meta name="theme-color">` in step with the theme.
 - **Tap guard**: `guardTaps(ms)` (app.js) swallows clicks for ~700 ms within 40px of the tap that switched the screen (a capture listener), so deliberate fast taps elsewhere still work;
@@ -649,7 +649,7 @@ under that subpath. Every asset the SW precaches must stay same-origin/relative.
 ### Bumping the service worker cache
 If you change any cached asset (`index.html`, `styles.css`, `logic.js`,
 `app.js`, `data.js`, `manifest.json`, `assets/*.wav`, `assets/icon-*.png`), bump
-`CACHE_NAME` in `sw.js` (currently `-v74`). Bumping it is also what makes the
+`CACHE_NAME` in `sw.js` (currently `-v75`). Bumping it is also what makes the
 deployed `sw.js` byte-different, which is what triggers the tap-to-update toast
 for existing installs. The SW also network-first-loads navigations, so updates
 generally land on next load even without a bump — but bump for certainty, and
@@ -819,6 +819,8 @@ until it lands.)*
   `checkGameOver()` disabling the roll across that range is **faithful**.
 
 ### Done
+
+**Narrated game fixes** — Take a new name: typing over the selected name and tapping Adopt New Name archived the *new* name and cleared the field (the old name was lost); now the old name goes to the past names and the new one stays.
 
 **Playthrough regression in CI** — `npm run playthrough` plays 3 full games of each game on every push. First catch: on a phone the sticky Write → covered SYMA's ending buttons (End the game / Return to Normal); it no longer sticks while they show (`.next-btn.no-stick`).
 

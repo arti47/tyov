@@ -1458,13 +1458,32 @@ function archiveJournal() {
     }
 }
 
+// Adopt New Name. If the player already typed the new name over the old one
+// (the field opens with it selected), the old name goes to the history and
+// the new one stays; otherwise the current name is archived and the field
+// cleared so the new one can be typed.
+var nameAtEdit = '';
 function changeName() {
     var input = el('currentName');
-    if (input.value.trim() !== '') {
+    var v = input.value.trim();
+    if (nameAtEdit && v && v !== nameAtEdit) {
+        pushUndo();
+        state.namesHistory.push(nameAtEdit);
+        nameAtEdit = v;
+        state.currentName = input.value;
+        renderNameHistory();
+        persist();
+        editName(false);
+        toast('Your old name, ' + state.namesHistory[state.namesHistory.length - 1] + ', is kept in your past names.');
+        return;
+    }
+    if (v !== '') {
+        pushUndo();
         state.namesHistory.push(input.value);
         renderNameHistory();
         input.value = '';
         state.currentName = '';
+        nameAtEdit = '';
         syncNameDisplay();
         persist();
         input.focus(); // stay in edit mode so the new name can be typed
@@ -1491,6 +1510,7 @@ function editName(open) {
     disp.hidden = !!open;
     if (open) {
         var input = el('currentName');
+        nameAtEdit = input.value.trim();
         input.focus();
         input.select();
     } else {

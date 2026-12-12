@@ -1,6 +1,6 @@
 // sw.js — Service worker for the Vampire Chronicle PWA.
 // Bump CACHE_NAME whenever you ship changes to any cached asset.
-const CACHE_NAME = 'vampire-chronicle-v74';
+const CACHE_NAME = 'vampire-chronicle-v75';
 const ASSETS = [
     './index.html',
     './styles.css',
