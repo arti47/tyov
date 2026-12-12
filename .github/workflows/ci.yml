@@ -1,6 +1,6 @@
 name: CI
 
-# Runs the unit tests and ESLint on every push to main and on pull requests.
+# Runs the unit tests, ESLint and full-game playthroughs on every push to main and on pull requests.
 on:
   push:
     branches: [main]
@@ -27,3 +27,9 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: Install Chromium for the playthroughs
+        run: npx playwright-core install --with-deps chromium
+
+      - name: Full-game playthroughs (both games, 3 seeds each)
+        run: npm run playthrough

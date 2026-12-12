@@ -755,7 +755,10 @@ function symaRenderDo() {
             (fx.rtn ? '<button class="btn-strike" onclick="symaStartRtn(' + (typeof fx.rtn === 'number' ? fx.rtn : 0) + ')">Return to Normal</button>' : '') +
             (fx.goTo && !fx.rtn ? '<button class="btn-strike" onclick="symaJumpBase(' + fx.goTo + ')">Go back to Prompt ' + fx.goTo + '</button>' : '');
     }
-    el('symaDoNext').textContent = fx.noWrite ? 'Done for tonight →' : 'Write →';
+    var nx = el('symaDoNext');
+    nx.textContent = fx.noWrite ? 'Done for tonight →' : 'Write →';
+    // A sticky button would sit over the ending buttons on a phone.
+    nx.classList.toggle('no-stick', !!showEnd);
 }
 function symaMark(k) {
     if (syma.turn.done.indexOf(k) === -1) { syma.turn.done.push(k); cue('tick'); }

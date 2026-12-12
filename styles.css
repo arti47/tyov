@@ -3257,6 +3257,7 @@ body {
 .do-rules { text-align: center; color: var(--ink-soft); font-style: italic; margin: 0; }
 .end-choices { display: flex; flex-wrap: wrap; gap: var(--sp-2); justify-content: center; }
 .end-choices[hidden] { display: none; }
+.next-btn.no-stick { position: static; }
 .change-rule { text-align: center; font-family: var(--font-display); color: var(--gold); letter-spacing: 0.04em; margin: 0; }
 .type-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .type-chip-x { padding: 6px 14px; border-radius: 999px; background: transparent; border: 1px solid currentColor; font-family: var(--font-display); font-size: 0.8rem; letter-spacing: 0.08em; box-shadow: none; }

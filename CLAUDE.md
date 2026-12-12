@@ -67,6 +67,8 @@ Serve over HTTP (the service worker and `fetch` need an HTTP origin):
 npm run serve     # python3 -m http.server 8000  → http://localhost:8000/
 npm test          # run the logic unit tests (node --test)
 npm run lint      # ESLint (needs `npm install` first; no network = skip)
+npm run playthrough    # play 3 full games of each game in Chromium (CI runs this)
+node tests/playthrough/run.js 6 syma   # more seeds / one game; PLAYTHROUGH_LOG=1, PLAYTHROUGH_SHOTS=<dir>
 npx play-bots doctor   # check the bot setup
 npm run bots:ux        # UX bots, quick personas (newbie, impatient, rules veteran, large text)
 npm run bots:ux:all    # all 21 personas → bots/reports/ux/index.html
@@ -112,14 +114,15 @@ because the old first-visit reload re-registered after the bump). Verified by ha
 | `assets/dice.wav`, `assets/page.wav` | Bundled, precached sound effects (dice roll, page turn) — local so audio works offline. Generated lightweight WAVs. |
 | `assets/icon-192.png`, `assets/icon-512.png`, `assets/icon-180.png` | PWA / home-screen icons (192 & 512 for the manifest incl. `maskable`; 180 for the iOS `apple-touch-icon`). Generated PNGs (blood-red field, dark moon, white fangs). |
 | `manifest.json` | PWA manifest: name/short_name/description, `start_url`/`scope`/`id` (all relative so it works under a Pages subpath), `standalone`, colors, and PNG icons (`any` + `maskable`). Drives "Add to Home Screen". |
-| `sw.js` | Service worker. `CACHE_NAME` = `vampire-chronicle-v73`. Precaches assets (incl. `assets/*.wav`, `assets/icon-*.png` and `assets/fonts/*.woff2`), deletes old caches on activate, network-first for navigations + same-origin html/js/css/json (avoids version skew), stale-while-revalidate for other assets. **Does not `skipWaiting()` on install** — it waits so the page can offer "tap to update", and calls `skipWaiting()` only on a `SKIP_WAITING` message. |
+| `sw.js` | Service worker. `CACHE_NAME` = `vampire-chronicle-v74`. Precaches assets (incl. `assets/*.wav`, `assets/icon-*.png` and `assets/fonts/*.woff2`), deletes old caches on activate, network-first for navigations + same-origin html/js/css/json (avoids version skew), stale-while-revalidate for other assets. **Does not `skipWaiting()` on install** — it waits so the page can offer "tap to update", and calls `skipWaiting()` only on a `SKIP_WAITING` message. |
 | `.github/workflows/pages.yml` | GitHub Actions workflow: on push to `main`, runs `npm test` then deploys the repo root to **GitHub Pages**. Requires Pages Source = "GitHub Actions" (one-time repo setting). |
-| `.github/workflows/ci.yml` | CI workflow: on push to `main` and on PRs, runs `npm ci` → `npm test` → `npm run lint`. |
+| `.github/workflows/ci.yml` | CI workflow: on push to `main` and on PRs, runs `npm ci` → `npm test` → `npm run lint`, then installs Chromium and runs `npm run playthrough`. |
 | `tests/logic.test.js` | Unit tests for `logic.js` (escaping, tiers, prompt text, markdown, dice, `resolveTraitAction`, `rollMeaning`, `pickSuggestions`, `fillTemplate`, `traitForms`, `candleStates`, `trackMarks`, `monogram`, `promptActions`, the turn stages (`nextStage`/`prevStage`/`normTurn`/`splitActions`), reminders/`countFrom`, Appendix One `altText`/`altChoices`/`altActions`/`ALT_FIXES` + the data's shape, `promptVignette` (incl. every Prompt maps to a known picture), `eraFor`, state normalization `normalizeState`/`normMem`/`defaultState`, the second game's idea packs, and the second game: change parsing, effects, travel, tiers, the bottom-of-Arc rule, the Coffin, the Worm (generated and hand-made), and a check that all 95 Prompts parse). |
-| `package.json` / `package-lock.json` | Scripts: `test`, `serve`, `lint`, and play-bots' `bots`, `bots:quick`, `bots:ux`, `bots:ux:all`. devDependencies: ESLint, `play-bots` (pinned `github:arti47/play-bots#v1.3.1`) and `playwright-core`; the lockfile pins them. |
+| `tests/playthrough/run.js` | **Full-game regression**: plays whole games of both games through the real UI in Chromium (play-bots' `serve`/`launch`/`seedScript`, a 390×844 phone, seeded dice), tapping every step card, picker, sheet and ending choice, and fails on JS errors, stuck beats, untappable or covered controls, pickers with nothing to pick, a game that never ends, a Chronicle missing nights or an empty book. Args `[count=3] [tyov|syma|both]`; exits 1 on any failure. Run by CI after lint. |
+| `package.json` / `package-lock.json` | Scripts: `test`, `serve`, `lint`, `playthrough`, and play-bots' `bots`, `bots:quick`, `bots:ux`, `bots:ux:all`. devDependencies: ESLint, `play-bots` (pinned `github:arti47/play-bots#v1.3.1`) and `playwright-core`; the lockfile pins them. |
 | `bots/adapters/tyov-companion/` | The **play-bots** adapter (`index.js`, starter `flows.js`/`referee.js` from `play-bots init`; the rules bots are not ported yet — no rules inventory or mutants). `ux.js` = the **UX bots** block (`ux: require("./ux")`): 7 newcomer tasks from a first launch, tapped by visible label with budgets (make-vampire, first-roll, first-night, read-chronicle, see-memories, look-up-word, other-game), 18 jargon words with plain words, the selectors (`explained`, `result`, `nav`, `help`, `dialog`, `screen`, a `route` naming the open dialog / tab + Night beat or Vampire room), an undo case (lose a Skill → Restore), the update check (`sw.js` → `#updateToast`), a quiz and stranger goals. `accept` lists the owner-accepted design choices, each with a `why`. Reports go to `bots/reports/` (git-ignored). |
 | `.claude/agents/`, `.claude/skills/play-bots/` | Installed by `play-bots init`: the `solo-rpg-playtester` and `ux-stranger` agents and the play-bots skill. |
-| `eslint.config.js` | Flat ESLint config with browser + test globals. |
+| `eslint.config.js` | Flat ESLint config with browser + test globals (plus a block for `tests/playthrough/` with the page globals it reads). |
 | `.gitignore` | Ignores `node_modules/`, editor cruft, and `_qa_*.html` scratch files. |
 | `README.md` | Minimal. |
 
@@ -646,7 +649,7 @@ under that subpath. Every asset the SW precaches must stay same-origin/relative.
 ### Bumping the service worker cache
 If you change any cached asset (`index.html`, `styles.css`, `logic.js`,
 `app.js`, `data.js`, `manifest.json`, `assets/*.wav`, `assets/icon-*.png`), bump
-`CACHE_NAME` in `sw.js` (currently `-v73`). Bumping it is also what makes the
+`CACHE_NAME` in `sw.js` (currently `-v74`). Bumping it is also what makes the
 deployed `sw.js` byte-different, which is what triggers the tap-to-update toast
 for existing installs. The SW also network-first-loads navigations, so updates
 generally land on next load even without a bump — but bump for certainty, and
@@ -816,6 +819,8 @@ until it lands.)*
   `checkGameOver()` disabling the roll across that range is **faithful**.
 
 ### Done
+
+**Playthrough regression in CI** — `npm run playthrough` plays 3 full games of each game on every push. First catch: on a phone the sticky Write → covered SYMA's ending buttons (End the game / Return to Normal); it no longer sticks while they show (`.next-btn.no-stick`).
 
 **Playthrough fixes** (15 full TYOV games + 4 So You've Met games driven through the UI) — “Create a Skill based on a Memory” (2b, 13b, 20a, 21b, 23a, 55a, 63b, 71a) offered a Memory step whose first tap forgot a Memory; now it's only Gain a Skill. A substituted pick (no Skill to check → lose a Resource, or the reverse) now ticks the step. “Uncheck a Skill” (30c) and regain-only Resource steps (58a; 14a/44c's reclaim) no longer go down the substitution ladder. So You've Met: “Create an unusual Relationship” (was “a unusual”). 26a with no living mortal now offers “+ New immortal Character”. Seen and kept: a new Memory opens on the Vampire tab to be named; declining the game-over offer lets play go on (Guided).
 

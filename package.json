@@ -10,7 +10,8 @@
     "bots": "play-bots run",
     "bots:quick": "play-bots run --quick",
     "bots:ux": "play-bots ux",
-    "bots:ux:all": "play-bots ux --personas all"
+    "bots:ux:all": "play-bots ux --personas all",
+    "playthrough": "node tests/playthrough/run.js"
   },
   "devDependencies": {
     "eslint": "^9.0.0",

@@ -55,5 +55,15 @@ module.exports = [
             sourceType: 'commonjs',
             globals: { require: 'readonly', module: 'writable', __dirname: 'readonly' }
         }
+    },
+    {
+        // The playthrough runner: Node, plus page globals used inside page.evaluate().
+        files: ['tests/playthrough/**/*.js'],
+        languageOptions: {
+            globals: {
+                process: 'readonly', console: 'readonly', document: 'readonly', localStorage: 'readonly', sessionStorage: 'readonly',
+                state: 'readonly', syma: 'readonly', nightActions: 'readonly', closeEditSheet: 'readonly', openKeepsake: 'readonly'
+            }
+        }
     }
 ];
