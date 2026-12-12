@@ -2149,7 +2149,16 @@ function traitPickerHTML(kind) {
         title = isSkill ? 'Lose a Skill' : 'Lose a Mark';
         hint = 'Tap to lose — or restore — a ' + (isSkill ? 'Skill' : 'Mark') + '.';
         var items = state[isSkill ? 'skills' : 'marks'];
-        body = items.length
+        // "Lose an unchecked Skill" (e.g. 66a): checked Skills can't be chosen;
+        // lost ones stay listed so a mistaken pick can be restored.
+        var onlyUnchecked = isSkill && /\blose an unchecked Skill\b/i.test(state.display.promptText || '');
+        if (onlyUnchecked) {
+            hint = 'Only an unchecked Skill can be lost. Tap to lose — or restore — one.';
+            items = items.filter(function (x) { return !x.checked || x.lost; });
+        }
+        body = !items.length && onlyUnchecked
+            ? '<p class="tp-empty">No unchecked Skills — there is nothing to lose. Tick the step to go on.</p>'
+            : items.length
             ? items.map(function (x) {
                 return traitPickerRow(kind, x.id, x.text, x.lost, '✗', isSkill && x.checked ? 'checked' : '');
             }).join('')
