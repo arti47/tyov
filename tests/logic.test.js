@@ -514,7 +514,9 @@ test('SYMA: Prompt 25b option 1 (restored from the printed book) plays as writte
     const opt = P[25].b.options[0];
     assert.ok(/^You steal it/.test(opt));
     assert.deepStrictEqual(T.symaParseChanges(opt), [{ from: ['trust', 'secret'], to: ['life'] }]);
-    assert.deepStrictEqual(T.symaEffects(opt).relSkulls, [{ n: 5, each: false }]);
+    // The five Skulls go to whoever gets the item during the next Prompt — not now.
+    assert.deepStrictEqual(T.symaEffects(opt).relSkulls, []);
+    assert.match(T.symaReminders(opt)[0].text, /Give them five Skulls\.$/);
     // No option in the book repeats its entry's own text any more.
     for (const n of Object.keys(P)) for (const t of Object.keys(P[n])) {
         (P[n][t].options || []).forEach((o) => assert.notStrictEqual(o, P[n][t].text, n + t));
@@ -556,8 +558,8 @@ test('SYMA audit: instructions the first reader missed', () => {
     assert.deepStrictEqual(fx('Create what seems to be a Mundane Relationship.').createRel, ['mundane']);
     assert.deepStrictEqual(fx('Bring or create Relationships as necessary.').createRel, ['any']);
     assert.strictEqual(fx('Begin a New Arc with a Life.').createRel, null);
-    assert.deepStrictEqual(fx('Create an Unusual Relationship and give them six Skulls.').relSkulls, [{ n: 6, each: false }]);
-    assert.deepStrictEqual(fx('Make your original Vampire into a Supernatural Relationship and give it five Skulls.').relSkulls, [{ n: 5, each: false }]);
+    assert.strictEqual(fx('Create an Unusual Relationship and give them six Skulls.').createSkulls, 6);
+    assert.strictEqual(fx('Make your original Vampire into a Supernatural Relationship and give it five Skulls.').createSkulls, 5);
     assert.deepStrictEqual(fx('Roll the ten-sided die and give them that many Skulls.').relSkulls, [{ n: 'd10', each: false }]);
     assert.strictEqual(fx('Get it to stay by Checking the Coffin and failing.').coffin, true);
     // Skulls promised for later are not taken now; they become lasting rules / reminders.
@@ -576,7 +578,8 @@ test('SYMA audit: Set/Lose Skulls, Make-into Relationship, Erase a Relationship'
     const c36 = fx('Make your original Vampire into a Supernatural Relationship and give it five Skulls. Set your own Skulls to three.');
     assert.strictEqual(c36.setSkulls, 3);
     assert.deepStrictEqual(c36.createRel, ['supernatural']);
-    assert.deepStrictEqual(c36.relSkulls, [{ n: 5, each: false }]);
+    assert.strictEqual(c36.createSkulls, 5);
+    assert.deepStrictEqual(c36.relSkulls, []);
     assert.strictEqual(fx('Lose a Skull and Check the Coffin.').removeSkulls, 1);
     assert.strictEqual(fx('Erase a Relationship; they never existed.').eraseRel, true);
 });
@@ -741,4 +744,50 @@ test('symaEffects: 59a sends a Relationship away to safety', () => {
     const { symaEffects } = require('../logic.js');
     assert.strictEqual(symaEffects('You say your goodbyes Change a Trust to a Strength or a Betrayal. That Relationship will accrue no more Skulls and cannot be taken by the Vampire.').sendAway, true);
     assert.strictEqual(symaEffects('Add a Skull to the Relationship.').sendAway, false);
+});
+
+test('symaParseChanges: "X to Y or A to B" is two Changes (54a, 56a)', () => {
+    const { symaParseChanges } = require('../logic.js');
+    assert.deepEqual(symaParseChanges('Change a Betrayal to a Life or a Secret to a Betrayal.'),
+        [{ from: ['betrayal'], to: ['life'] }, { from: ['secret'], to: ['betrayal'] }]);
+    assert.deepEqual(symaParseChanges('Change a Trust to a Strength or a Strength to a Life. Take a Skull.'),
+        [{ from: ['trust'], to: ['strength'] }, { from: ['strength'], to: ['life'] }]);
+    // Still one Change when only the types are listed with "or".
+    assert.deepEqual(symaParseChanges('Change a Life or a Secret to a Life or Strength.'),
+        [{ from: ['life', 'secret'], to: ['life', 'strength'] }]);
+});
+
+test('symaEffects: Skulls and Relationships promised for later are not taken now', () => {
+    const { symaEffects, symaReminders } = require('../logic.js');
+    const t25b = 'You steal it. Change a Trust or Secret into a Life. During the next Prompt the item will fall into the hands of a Relationship. Give them five Skulls.';
+    assert.deepEqual(symaEffects(t25b).relSkulls, []);
+    assert.match(symaReminders(t25b)[0].text, /Give them five Skulls\.$/);
+    // 75b: "…create an Unusual Relationship at that time."
+    assert.strictEqual(symaEffects('If you contact this person on your own, roll the six-sided die. They will arrive in person after that many Prompts–create an Unusual Relationship at that time.').createRel, null);
+    // alt 108: "If you ever get in contact with them… add two Skulls."
+    assert.deepEqual(symaEffects('Create a Relationship you haven’t yet properly met. If you ever get in contact with them and compare notes, both of you add two Skulls.').relSkulls, []);
+});
+
+test('symaEffects: 36a, 26b, 73c, 63c', () => {
+    const { symaEffects } = require('../logic.js');
+    const a = symaEffects('Create an Unusual Relationship and give them six Skulls.');
+    assert.strictEqual(a.createSkulls, 6);
+    assert.deepEqual(a.relSkulls, []);
+    const b = symaEffects('Change any Experience to a Life. Remove all Skulls from that Relationship and remove one Skull from yourself.');
+    assert.strictEqual(b.clearRelSkulls, true);
+    assert.strictEqual(b.removeSkulls, 1);
+    assert.deepEqual(symaEffects('Begin a New Arc with an Experience that introduces an Unusual or Supernatural Relationship who has an interest in the device.').createRel, ['unusual', 'supernatural']);
+    assert.strictEqual(symaEffects('All Experiences added to this Arc will counter your conscious intentions.').lasting, true);
+});
+
+test('symaEffects: conditional Skulls and Coffin checks name their condition', () => {
+    const { symaEffects } = require('../logic.js');
+    assert.strictEqual(symaEffects('Change a Secret or Betrayal to a Secret or Trust. If you lie or use violence Take a Skull.').cond.skulls, 'you lie or use violence');
+    assert.strictEqual(symaEffects('Create an Unusual Relationship. Take a Skull if something dangerous happens.').cond.skulls, 'something dangerous happens');
+    assert.strictEqual(symaEffects('Take a Skull for yourself. If you send that Relationship away to safety then Check the Coffin for yourself or them.').cond.coffin, 'you send that Relationship away to safety');
+    // Not conditions: an unconditional check, the Coffin inside the clause, an outcome.
+    assert.strictEqual(symaEffects('Take two Skulls. Check the Coffin.').cond.coffin, '');
+    assert.strictEqual(symaEffects('If you or a Relationship die during a Check the Coffin you will become one of these things.').cond.coffin, '');
+    assert.strictEqual(symaEffects('Check the Coffin for a different Relationship, if they PASS the test then they are consumed.').cond.coffin, '');
+    assert.strictEqual(symaEffects('To stop this change, Check the Coffin. If you support it, Check the Coffin.').cond.coffin, '');
 });

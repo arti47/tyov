@@ -706,10 +706,13 @@ function symaAfterRead() {
 // ---- Do: the option's effects as tappable steps ----
 function symaDoSteps(fx) {
     var s = [];
-    if (fx.skulls) s.push({ k: 'skulls', title: fx.skulls === 1 ? 'Take a Skull' : 'Take ' + fx.skulls + ' Skulls', run: 'symaAddSkulls(' + fx.skulls + ')', icon: 'i-skull' });
+    // A step the Prompt makes conditional says so ("If you lie or use violence…").
+    var onlyIf = function (title, c) { return c ? title + ' — only if ' + c.replace(/\s+/g, ' ').trim() : title; };
+    var cond = fx.cond || {};
+    if (fx.skulls) s.push({ k: 'skulls', title: onlyIf(fx.skulls === 1 ? 'Take a Skull' : 'Take ' + fx.skulls + ' Skulls', cond.skulls), run: 'symaAddSkulls(' + fx.skulls + ')', icon: 'i-skull' });
     // 28c: "…or randomly choose another third tier Prompt from this game book."
     if (/\bthird tier Prompt\b/i.test(symaEffectText())) s.push({ k: 'alt3', title: 'Draw another third-tier Prompt instead', run: 'symaSwapPrompt()', icon: 'i-shuffle', keep: true });
-    if (fx.coffin || (syma.opts.speedrun && !syma.ended)) s.push({ k: 'coffin', title: 'Check the Coffin', run: 'symaOpenCoffin()', icon: 'i-warn', keep: true });
+    if (fx.coffin || (syma.opts.speedrun && !syma.ended)) s.push({ k: 'coffin', title: onlyIf('Check the Coffin', fx.coffin && cond.coffin), run: 'symaOpenCoffin()', icon: 'i-warn', keep: true });
     if (fx.removeSkulls) s.push({ k: 'remove', title: (/if you survive/i.test(symaEffectText()) ? 'If you survived: remove ' : 'Remove ') + fx.removeSkulls + (fx.removeSkulls === 1 ? ' Skull' : ' Skulls'), run: 'symaAddSkulls(-' + fx.removeSkulls + ')', icon: 'i-skull' });
     fx.relSkulls.forEach(function (r, i) {
         if (r.n === 'd10') {
@@ -719,7 +722,8 @@ function symaDoSteps(fx) {
         var label = (r.n > 0 ? 'Add ' + r.n : 'Remove ' + (-r.n)) + (Math.abs(r.n) === 1 ? ' Skull' : ' Skulls') + (r.each ? ' to each Relationship' : (r.n > 0 ? ' to a Relationship' : ' from a Relationship'));
         s.push({ k: 'rel' + i, title: label, run: r.each ? 'symaRelSkullsAll(' + r.n + ',\'rel' + i + '\')' : 'symaRelSkullsPick(' + r.n + ',\'rel' + i + '\')', icon: 'i-people', keep: true });
     });
-    if (fx.createRel) s.push({ k: 'createRel', title: 'Create ' + (fx.createRel[0] === 'any' ? 'a' : fx.createRel.map(function (k) { return (/^[aeiou]/i.test(k) ? 'an ' : 'a ') + k; }).join(' or ')) + ' Relationship', run: 'symaNewRel(\'' + (fx.createRel[0] === 'any' ? 'mundane' : fx.createRel[0]) + '\',\'createRel\')', icon: 'i-person-plus', keep: true });
+    if (fx.clearRelSkulls) s.push({ k: 'clearRel', title: 'Remove all Skulls from a Relationship', run: 'symaRelClearPick()', icon: 'i-people', keep: true });
+    if (fx.createRel) s.push({ k: 'createRel', title: 'Create ' + (fx.createRel[0] === 'any' ? 'a' : fx.createRel.map(function (k) { return (/^[aeiou]/i.test(k) ? 'an ' : 'a ') + k; }).join(' or ')) + ' Relationship' + (fx.createSkulls ? ' with ' + fx.createSkulls + ' Skulls' : ''), run: 'symaNewRel(\'' + (fx.createRel[0] === 'any' ? 'mundane' : fx.createRel[0]) + '\',\'createRel\'' + (fx.createSkulls ? ',' + fx.createSkulls : '') + ')', icon: 'i-person-plus', keep: true });
     if (fx.setSkulls) s.push({ k: 'setSkullsN', title: 'Set your Skulls to ' + fx.setSkulls, run: 'symaSetSkullsTo(' + fx.setSkulls + ')', icon: 'i-skull', keep: true });
     if (fx.sendAway) s.push({ k: 'safe', title: 'Send a Relationship away to safety', run: 'symaSafePick()', icon: 'i-people', keep: true });
     if (fx.eraseRel) s.push({ k: 'erase', title: 'Erase a Relationship — they never existed', run: 'symaErasePick()', icon: 'i-people', keep: true });
@@ -805,6 +809,16 @@ function symaRelSkullsPick(n, key) {
         return '<button type="button" class="tp-row"' + (shut ? ' disabled' : '') + ' onclick="symaRelSkullsOne(\'' + r.id + '\',' + n + ',\'' + key + '\')"><b>' + escapeHtml(r.name) + '</b> ' + symaSkullsHtml(r.skulls, 'skulls-sm') + (shut ? ' <i>safe away — no more Skulls</i>' : '') + '</button>';
     }).join('') : '<p class="empty-note">No Relationships in play.</p>') +
         '<div class="sheet-actions"><button class="btn-strike" onclick="symaNewRel(\'mundane\')">+ New Relationship</button><button class="btn-strike" onclick="closeEditSheet()">Cancel</button></div>';
+    openEditSheetEl();
+}
+// 26b: "Remove all Skulls from that Relationship".
+function symaRelClearPick() {
+    var alive = syma.rels.filter(function (r) { return !r.gone; });
+    setText('editSheetTitle', 'Remove all Skulls');
+    el('editSheetBody').innerHTML = (alive.length ? alive.map(function (r) {
+        return '<button type="button" class="tp-row" onclick="symaRelSkullsOne(\'' + r.id + '\',' + (-r.skulls) + ',\'clearRel\')"><b>' + escapeHtml(r.name) + '</b> ' + symaSkullsHtml(r.skulls, 'skulls-sm') + '</button>';
+    }).join('') : '<p class="empty-note">No Relationships in play.</p>') +
+        '<div class="sheet-actions"><button class="btn-strike" onclick="closeEditSheet()">Cancel</button></div>';
     openEditSheetEl();
 }
 function symaSetSkullsTo(n) {
@@ -1390,11 +1404,13 @@ function symaRelSkull(id, n) {
     symaRenderYou();
     symaPersist();
 }
-function symaNewRel(kind, doneKey) {
-    symaEditRel(null, kind || 'mundane', doneKey);
+function symaNewRel(kind, doneKey, skulls) {
+    symaEditRel(null, kind || 'mundane', doneKey, skulls);
 }
-function symaEditRel(id, kind, doneKey) {
-    var r = id ? symaRel(id) : { name: '', pronouns: '', desc: '', kind: kind || 'mundane', skulls: 2, gone: false };
+// `skulls`: a new Relationship's starting Skulls (2, or what the Prompt gives them — 36a).
+function symaEditRel(id, kind, doneKey, skulls) {
+    var start = skulls || 2;
+    var r = id ? symaRel(id) : { name: '', pronouns: '', desc: '', kind: kind || 'mundane', skulls: start, gone: false };
     setText('editSheetTitle', id ? 'Relationship' : 'New Relationship');
     el('editSheetBody').innerHTML =
         '<input type="text" id="relName" placeholder="Name" value="' + escapeHtml(r.name) + '">' +
@@ -1404,18 +1420,19 @@ function symaEditRel(id, kind, doneKey) {
             return '<option value="' + k + '"' + (r.kind === k ? ' selected' : '') + '>' + k.charAt(0).toUpperCase() + k.slice(1) + '</option>';
         }).join('') + '</select></label>' +
         '<p class="section-help is-open">Mundane: everyday people. Unusual: people who know the supernatural is real. Supernatural: only when a Prompt says so.</p>' +
-        '<div class="sheet-actions"><button onclick="symaSaveRel(\'' + (id || '') + '\',\'' + (doneKey || '') + '\')">' + (id ? 'Save' : 'Add') + '</button>' +
+        (id ? '' : '<p class="section-help is-open">They start with ' + start + ' Skulls.</p>') +
+        '<div class="sheet-actions"><button onclick="symaSaveRel(\'' + (id || '') + '\',\'' + (doneKey || '') + '\',' + start + ')">' + (id ? 'Save' : 'Add') + '</button>' +
         (id ? '<button class="btn-strike danger-text" onclick="symaToggleGone(\'' + id + '\')">' + (r.gone ? 'Bring back' : 'Remove from play') + '</button>' : '') +
         '<button class="btn-strike" onclick="closeEditSheet()">Cancel</button></div>';
     openEditSheetEl();
 }
-function symaSaveRel(id, doneKey) {
+function symaSaveRel(id, doneKey, skulls) {
     var name = val('relName').trim();
     if (!name) { toast('Give them a name.', 'warn'); return; }
     symaPushUndo();
     var data = { name: name, pronouns: val('relPro').trim(), desc: val('relDesc').trim(), kind: val('relKind') };
     if (id) Object.assign(symaRel(id), data);
-    else syma.rels.push(Object.assign({ id: symaId(), skulls: 2, gone: false }, data));
+    else syma.rels.push(Object.assign({ id: symaId(), skulls: skulls || 2, gone: false }, data));
     closeEditSheet();
     if (doneKey) symaMark(doneKey);
     symaRenderAll();

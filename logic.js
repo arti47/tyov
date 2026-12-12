@@ -734,7 +734,11 @@
             var m = sen.match(/\b(?:change|turn)\s+((?:a|an|any|anything|and)\b.*)$/i);
             if (m && !/\bstrike through\b/i.test(sen) && (symaTypesIn(m[1]).length || /\bany(thing)?\b/i.test(m[1]))) {
                 // 29b's "Change a Truth or a Secret…": the book's slip for Trust.
-                var body = m[1].replace(/\bTruth\b/g, 'Trust');
+                var whole = m[1].replace(/\bTruth\b/g, 'Trust');
+                // "Change a Betrayal to a Life or a Secret to a Betrayal" (56a):
+                // two Changes, either one may be made.
+                var pair = whole.match(/^(.*?\s(?:into|to)\s+(?:a|an)\s+[A-Za-z]+)\s+or\s+((?:a|an)\s+[A-Za-z]+\s+(?:into|to)\s.*)$/i);
+                (pair ? [pair[1], pair[2]] : [whole]).forEach(function (body) {
                 var parts = body.split(/\s+(?:into|to)\s+/);
                 var fromPart, toPart;
                 if (parts.length > 1) { fromPart = parts[0]; toPart = parts.slice(1).join(' to '); }
@@ -748,6 +752,7 @@
                     ? 'any' : symaTypesIn(fromPart);
                 var to = /\bany (?:other )?(?:sort|type|kind|experience)\b/i.test(toPart) || /\banything\b/i.test(toPart) ? 'any' : symaTypesIn(toPart);
                 if ((from === 'any' || from.length) && (to === 'any' || to.length)) out.push({ from: from, to: to });
+                });
                 return;
             }
             var a = sen.match(/\b(?:Begin|Create|Start)\s+(?:a\s+new|a|an|another)\s+(?:New\s+)?Arc\b(.*)$/i);
@@ -766,15 +771,41 @@
         var e = { skulls: 0, removeSkulls: 0, coffin: /\bCheck(?:ing)? the Coffin\b/i.test(t),
             story: /\bTells? (?:a|A|the) Story\b|\bTell a Story\b/.test(t), relSkulls: [], createRel: null,
             ending: /\bEnd the game\b|\bthe game is over\b|\byou may end the game\b|\bend the game\b/i.test(t),
-            rtn: null, lasting: /\bfor the rest of the game\b|\btil the end of the game\b|\bfrom now (?:on|until)\b|\bevery time\b|\bif you ever\b|\bever (?:has|have) to\b|\bin a future\b|\bwith each successive Prompt\b|\bcontinue until\b/i.test(t),
+            rtn: null, lasting: /\bfor the rest of the game\b|\btil the end of the game\b|\bfrom now (?:on|until)\b|\bevery time\b|\bif you ever\b|\bever (?:has|have) to\b|\bin a future\b|\bwith each successive Prompt\b|\bcontinue until\b|\bAll Experiences added to this Arc\b/i.test(t),
             setSkullsD10: /\bset your Skull count\b/i.test(t), addD6: /\bplace it in the Coffin alongside\b/i.test(t),
             rollFrom: 0, goBack3d10: /\broll the ten-sided die three times\b/i.test(t), goTo: 0, proxy: /\bin lieu of Checking the Coffin for yourself\b/i.test(t) };
         // Skulls to take now — not ones promised for later ("if you ever…",
         // "the next Betrayal in the next four Prompt rolls…").
-        sentences(t).forEach(function (sen) {
-            if (/\bif you ever\b|\bnext\b[^.]*\bPrompt|\bfuture\b/i.test(sen)) return;
-            sen.replace(/\btake (a|an|one|two|three|four|five|six|\d+) skulls?\b/gi, function (m, n) { e.skulls += numWord(n); return m; });
+        // A sentence promised for later, and a "Give them…" that follows one
+        // (25b: "During the next Prompt the item will fall into the hands of a
+        // Relationship. Give them five Skulls."), or "…create … at that time" (75b).
+        var sens = sentences(t), deferred = [];
+        sens.forEach(function (sen, i) {
+            deferred[i] = /\bif you ever\b|\bnext\b[^.]*\bPrompt|\bfuture\b|\bat that time\b/i.test(sen) ||
+                (i > 0 && deferred[i - 1] && /^\s*(?:Give|Add)\s+(?:them|him|her|it)\b/i.test(sen));
         });
+        var now = sens.filter(function (sen, i) { return !deferred[i]; }).join(' ');
+        // "If you lie or use violence Take a Skull." / "Take a Skull if something
+        // dangerous happens." — the condition, so the step can say so.
+        // Only when every sentence asking for it is conditional; a condition
+        // that itself mentions the Coffin (16c "die during a Check the Coffin")
+        // or one about the outcome ("if they PASS the test then…", 40c) isn't.
+        function condOf(sen, verb) {
+            var m = sen.match(/^\s*If\s+(.+?)(?:,|\s+then\b|\s+(?=(?:take|check|add|give|change|remove)\b))/i) ||
+                sen.match(new RegExp('^\\s*' + verb + '\\b[^.]*?,?\\s+if\\s+([^.]+?)\\.?\\s*$', 'i'));
+            return m && !/\bCoffin\b|\bthen\b|\b(?:a|an|the|to|during|of)\s*$/i.test(m[1]) ? m[1] : '';
+        }
+        e.cond = { skulls: '', coffin: '' };
+        var sk = [], cf = [];
+        sens.forEach(function (sen, i) {
+            if (deferred[i]) return;
+            var took = false;
+            sen.replace(/\btake (a|an|one|two|three|four|five|six|\d+) skulls?\b/gi, function (m, n) { e.skulls += numWord(n); took = true; return m; });
+            if (took) sk.push(condOf(sen, 'take'));
+            if (/\bCheck(?:ing)? the Coffin\b/i.test(sen)) cf.push(condOf(sen, 'check'));
+        });
+        if (sk.length && sk.every(Boolean)) e.cond.skulls = sk[sk.length - 1];
+        if (cf.length && cf.every(Boolean)) e.cond.coffin = cf[cf.length - 1];
         t.replace(/\b(?:remove|lose) (a|one|two|three|\d+) skulls?\b/gi, function (m, n) { e.removeSkulls += numWord(n); return m; });
         // 36c: "Set your own Skulls to three."
         var ss = t.match(/\bSet your (?:own )?Skulls to (\w+)/i);
@@ -783,18 +814,26 @@
         e.eraseRel = /\bErase a Relationship\b/i.test(t);
         // 59a: a Relationship sent to safety "will accrue no more Skulls and cannot be taken by the Vampire".
         e.sendAway = /\baccrue no more Skulls\b/i.test(t);
-        if (/\bgive (?:them|it|him|her) that many Skulls\b/i.test(t)) e.relSkulls.push({ n: 'd10', each: false });
-        t.replace(/\b(add|give)\s+(?:(that|the|this|each|every|all|a|them|him|her|it)\s+(?:relationships?\s+)?)?(a|an|one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+skulls?(?:\s+to\s+(each|every|all|that|the|this|a)\b)?/gi,
+        // 26b: "Remove all Skulls from that Relationship".
+        e.clearRelSkulls = /\bremove all (?:of )?(?:the |their )?Skulls from (?:that|a|the|one) Relationship\b/i.test(now);
+        // 36a: "Create an Unusual Relationship and give them six Skulls" — the new
+        // person starts with them, rather than a separate step.
+        var cs = now.match(/\b(?:create|make)\b[^.]*?\bRelationship\b[^.]*?\b(?:and\s+)?give (?:them|him|her|it) (a|an|one|two|three|four|five|six|seven|eight|nine|ten|\d+) Skulls?\b/i);
+        e.createSkulls = cs ? numWord(cs[1]) : 0;
+        var relText = cs ? now.replace(cs[0], '') : now;
+        if (/\bgive (?:them|it|him|her) that many Skulls\b/i.test(relText)) e.relSkulls.push({ n: 'd10', each: false });
+        relText.replace(/\b(add|give)\s+(?:(that|the|this|each|every|all|a|them|him|her|it)\s+(?:relationships?\s+)?)?(a|an|one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+skulls?(?:\s+to\s+(each|every|all|that|the|this|a)\b)?/gi,
             function (m, verb, who1, n, who2) {
                 var who = (who2 || who1 || '').toLowerCase();
                 e.relSkulls.push({ n: numWord(n), each: /each|every|all/.test(who) });
                 return m;
             });
-        t.replace(/\bsubtract (a|one|two|three|\d+) skulls? from\b/gi, function (m, n) { e.relSkulls.push({ n: -numWord(n), each: false }); return m; });
+        relText.replace(/\bsubtract (a|one|two|three|\d+) skulls? from\b/gi, function (m, n) { e.relSkulls.push({ n: -numWord(n), each: false }); return m; });
         // "Create a Relationship", "Create a dangerous Unusual, or Supernatural
         // Relationship", "Create what seems to be a Mundane Relationship"…
-        var cr = t.match(/\bcreate\b(?!\s+(?:a\s+new\s+|an?\s+)?Arc\b)([^.]{0,60}?)\bRelationships?\b/i) ||
-            t.match(/\bMake\b[^.]{0,60}?\binto an? ([^.]{0,30}?)\bRelationship\b/i); // 36c
+        var cr = now.match(/\bcreate\b(?!\s+(?:a\s+new\s+|an?\s+)?Arc\b)([^.]{0,60}?)\bRelationships?\b/i) ||
+            now.match(/\bMake\b[^.]{0,60}?\binto an? ([^.]{0,30}?)\bRelationship\b/i) || // 36c
+            now.match(/\bintroduc(?:es|ing)\s+([^.]{0,40}?)\bRelationships?\b/i); // 73c
         if (cr) {
             var kinds = (cr[1].match(/\b(mundane|unusual|supernatural)\b/gi) || []).map(function (k) { return k.toLowerCase(); });
             e.createRel = kinds.length ? kinds.filter(function (k, i) { return kinds.indexOf(k) === i; }) : ['any'];
@@ -820,9 +859,11 @@
     // of zero), 'story' (the next time the Vampire Tells a Story). "For the
     // rest of the game" is a lasting rule, handled elsewhere.
     function symaReminders(text) {
-        var out = [];
-        sentences(text).forEach(function (sen) {
+        var out = [], all = sentences(text);
+        all.forEach(function (sen, i) {
             var s = sen.trim(), m;
+            // 25b: "…fall into the hands of a Relationship. Give them five Skulls."
+            if (all[i + 1] && /^\s*(?:Give|Add)\s+(?:them|him|her|it)\b/i.test(all[i + 1])) s += ' ' + all[i + 1].trim();
             if (!s || /\byour next Prompt\b/i.test(s)) return;
             if (/\bnext time your roll equals zero\b/i.test(s)) { out.push({ kind: 'zero', n: 0, text: s }); return; }
             if (/\bnext time the Vampire Tells A Story\b/i.test(s)) { out.push({ kind: 'story', n: 0, text: s }); return; }

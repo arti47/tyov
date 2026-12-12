@@ -2596,7 +2596,7 @@ body:not(.light-mode) .t-checked { color: #93b07a; }
 /* ---------- Mobile tab bar: three items ---------- */
 @media (max-width: 680px) {
     .tab-btn { font-size: 0.66rem; }
-    .next-btn { position: sticky; bottom: calc(var(--nav-h) + 8px); z-index: 5; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4); }
+    .next-btn { position: sticky; bottom: 8px; z-index: 5; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4); }
     .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .stage[data-stage="roll"] { min-height: 60vh; }
 }
