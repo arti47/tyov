@@ -1257,7 +1257,7 @@ const symaPrompts = {
    ]
   },
   "c": {
-   "text": "The old ways are the best ways. The Vampire had sublimated some fundamental aspect of its vampire nature; now, there are consequences. Begin a New Arc with an Experience in which the Vampire refuses to admit what it needs to do to survive. If the Vampire refuses to take up its bad old ways it will perish within three Prompts and your life"
+   "text": "The old ways are the best ways. The Vampire had sublimated some fundamental aspect of its vampire nature; now, there are consequences. Begin a New Arc with an Experience in which the Vampire refuses to admit what it needs to do to survive. If the Vampire refuses to take up its bad old ways it will perish within three Prompts and your life [will return to normal — the app's guess; the source text breaks off here]."
   }
  },
  "67": {
