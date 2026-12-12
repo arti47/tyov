@@ -661,7 +661,7 @@ function symaRenderRead() {
     setText('symaAltBadge', e.alt ? 'Alternative Prompt ' + e.alt : '');
     var opts = el('symaOptions');
     if (e.options && e.options.length) {
-        opts.innerHTML = e.options.map(function (o, i) {
+        opts.innerHTML = '<p class="opt-head">How do you react? <b>Choose one</b> — it decides the Change you make.</p>' + e.options.map(function (o, i) {
             var sp = symaSplit(o);
             return '<button type="button" class="opt-card' + (syma.turn.option === i ? ' is-on' : '') + '" onclick="symaChooseOption(' + i + ')">' +
                 '<span class="opt-n">' + (i + 1) + '</span><span class="opt-story">' + escapeHtml(sp.story) + '</span>' +
