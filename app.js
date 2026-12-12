@@ -1,4 +1,4 @@
-/* global activeGame:writable, symaBook, tyovAlt, tyovAltStarts, tyovAltEndings, syma:writable, symaRoom, symaRenderAll, symaOpenRoom, symaCurrentEntry, symaSaveSoon, chooseGame, symaBoot, symaUndo, symaHelp, symaSetupMode, symaSetupIndex, symaPack:writable, symaSetupRelsRaw, symaStartSetup, symaSetupRelRows, symaIdeaPacks, symaRenderMeetChoices, symaSetupGo */
+/* global pickGame, activeGame:writable, symaBook, tyovAlt, tyovAltStarts, tyovAltEndings, syma:writable, symaRoom, symaRenderAll, symaOpenRoom, symaCurrentEntry, symaSaveSoon, chooseGame, symaBoot, symaUndo, symaHelp, symaSetupMode, symaSetupIndex, symaPack:writable, symaSetupRelsRaw, symaStartSetup, symaSetupRelRows, symaIdeaPacks, symaRenderMeetChoices, symaSetupGo */
 // app.js
 // The engine for the Thousand Year Old Vampire Companion.
 //
@@ -784,7 +784,10 @@ function loadGame() {
         // First ever run: explain the game before demanding a vampire.
         if (showWelcomeIfFirstRun()) return;
         if (resumeSetupDraft()) return;
-        chooseGame();
+        var pend = null;
+        try { pend = localStorage.getItem(PENDING_GAME_KEY); localStorage.removeItem(PENDING_GAME_KEY); } catch (e) { pend = null; }
+        if (pend === 'syma' || pend === 'tyov') pickGame(pend);
+        else chooseGame();
         return;
     }
 
@@ -867,6 +870,52 @@ function switchSlot(id) {
     persist();
     try { localStorage.setItem(ACTIVE_SLOT_KEY, id); } catch (e) { /* ignore */ }
     location.reload();
+}
+
+// ⋯ → Switch game: jump to the most recent chronicle of the other game
+// (a different save slot), or start one in a new slot.
+var PENDING_GAME_KEY = 'tyov_pending_game';
+var GAME_NAMES = { tyov: 'Thousand Year Old Vampire', syma: 'So You’ve Met…' };
+function otherGame() { return activeGame === 'syma' ? 'tyov' : 'syma'; }
+function slotGame(id) {
+    try {
+        var d = JSON.parse(localStorage.getItem(saveKeyFor(id)) || 'null');
+        if (!d) return null;
+        return d.game === 'syma' ? 'syma' : 'tyov';
+    } catch (e) { return null; }
+}
+function syncSwitchLabel() {
+    var b = el('btnSwitchGame');
+    if (b) b.lastChild.textContent = 'Switch to ' + GAME_NAMES[otherGame()];
+}
+function switchGame() {
+    var want = otherGame();
+    var slots = ensureSlotIndex().filter(function (sl) {
+        return sl.id !== activeSlotId && slotGame(sl.id) === want;
+    });
+    if (slots.length) {
+        slots.sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); });
+        switchSlot(slots[0].id);
+        return;
+    }
+    showConfirm({
+        title: 'Start ' + GAME_NAMES[want] + '?',
+        message: 'You have no ' + GAME_NAMES[want] + ' chronicle yet. This one is saved; ' +
+                 'a new one starts in its own slot. Switch back any time from the ⋯ menu.',
+        confirmLabel: 'Start it',
+        onConfirm: function () {
+            persist();
+            var all = ensureSlotIndex();
+            var id = 's' + Date.now().toString(36);
+            all.push({ id: id, name: 'New Chronicle', updated: Date.now(), game: want === 'syma' ? 'syma' : undefined });
+            writeSlots(all);
+            try {
+                localStorage.setItem(PENDING_GAME_KEY, want);
+                localStorage.setItem(ACTIVE_SLOT_KEY, id);
+            } catch (e) { /* ignore */ }
+            location.reload();
+        }
+    });
 }
 
 function newSlot() {
@@ -4446,7 +4495,7 @@ function toggleMainMenu() {
     var m = el('mainMenu'), b = el('btnMenu');
     if (!m) return;
     var open = m.hidden;
-    if (open) guardTaps(); // a double tap shouldn't open and shut it at once
+    if (open) { guardTaps(); syncSwitchLabel(); } // a double tap shouldn't open and shut it at once
     m.hidden = !open;
     if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (open) { var f = m.querySelector('button:not([disabled])'); if (f) f.focus(); }
