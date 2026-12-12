@@ -2141,7 +2141,10 @@ function traitPickerHTML(kind) {
         var cands = state.characters.filter(function (c) { return !c.lost && (!toImm || c.type === 'Mortal'); });
         body = cands.length
             ? cands.map(function (c) { return traitPickerRow(kind, c.id, c.text, false, '', c.type); }).join('')
-            : '<p class="tp-empty">No ' + (toImm ? 'living mortals' : 'living Characters') + '.</p>';
+            : '<p class="tp-empty">No ' + (toImm ? 'living mortals' : 'living Characters') + '.</p>' +
+              // 26a with nobody to change: still let the step be done.
+              (toImm ? '<button type="button" class="tp-row tp-create" onclick="createImmortalFromPicker()">' +
+                  '<span class="tp-box">+</span><span class="tp-name">New immortal Character</span></button>' : '');
     } else if (kind === 'reversemark') {
         title = 'Time runs backwards';
         hint = 'Tap the Mark. Until it is lost, every roll is d6 − d10.';
@@ -2301,6 +2304,15 @@ function pickTrait(kind, id) {
 // "+ New mortal Character" in the Kill-a-Mortal picker. Appends a fresh mortal
 // and inserts a killable row in place (no innerHTML rebuild — that would detach
 // the clicked create button and let the outside-click handler close the popover).
+// The "mortal becomes immortal" step when no mortal is left to change.
+function createImmortalFromPicker() {
+    closeTraitPicker();
+    addCharacter('', 'Immortal'); // pushUndo + renderCharacters + persist
+    var created = state.characters[state.characters.length - 1];
+    autoMarkStep('toimmortal');
+    openTraitSheet('characters', created.id);
+}
+
 function createMortalFromPicker() {
     addCharacter('', 'Mortal'); // pushUndo + renderCharacters + persist
     var created = state.characters[state.characters.length - 1];

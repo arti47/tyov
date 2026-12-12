@@ -112,7 +112,7 @@ because the old first-visit reload re-registered after the bump). Verified by ha
 | `assets/dice.wav`, `assets/page.wav` | Bundled, precached sound effects (dice roll, page turn) — local so audio works offline. Generated lightweight WAVs. |
 | `assets/icon-192.png`, `assets/icon-512.png`, `assets/icon-180.png` | PWA / home-screen icons (192 & 512 for the manifest incl. `maskable`; 180 for the iOS `apple-touch-icon`). Generated PNGs (blood-red field, dark moon, white fangs). |
 | `manifest.json` | PWA manifest: name/short_name/description, `start_url`/`scope`/`id` (all relative so it works under a Pages subpath), `standalone`, colors, and PNG icons (`any` + `maskable`). Drives "Add to Home Screen". |
-| `sw.js` | Service worker. `CACHE_NAME` = `vampire-chronicle-v72`. Precaches assets (incl. `assets/*.wav`, `assets/icon-*.png` and `assets/fonts/*.woff2`), deletes old caches on activate, network-first for navigations + same-origin html/js/css/json (avoids version skew), stale-while-revalidate for other assets. **Does not `skipWaiting()` on install** — it waits so the page can offer "tap to update", and calls `skipWaiting()` only on a `SKIP_WAITING` message. |
+| `sw.js` | Service worker. `CACHE_NAME` = `vampire-chronicle-v73`. Precaches assets (incl. `assets/*.wav`, `assets/icon-*.png` and `assets/fonts/*.woff2`), deletes old caches on activate, network-first for navigations + same-origin html/js/css/json (avoids version skew), stale-while-revalidate for other assets. **Does not `skipWaiting()` on install** — it waits so the page can offer "tap to update", and calls `skipWaiting()` only on a `SKIP_WAITING` message. |
 | `.github/workflows/pages.yml` | GitHub Actions workflow: on push to `main`, runs `npm test` then deploys the repo root to **GitHub Pages**. Requires Pages Source = "GitHub Actions" (one-time repo setting). |
 | `.github/workflows/ci.yml` | CI workflow: on push to `main` and on PRs, runs `npm ci` → `npm test` → `npm run lint`. |
 | `tests/logic.test.js` | Unit tests for `logic.js` (escaping, tiers, prompt text, markdown, dice, `resolveTraitAction`, `rollMeaning`, `pickSuggestions`, `fillTemplate`, `traitForms`, `candleStates`, `trackMarks`, `monogram`, `promptActions`, the turn stages (`nextStage`/`prevStage`/`normTurn`/`splitActions`), reminders/`countFrom`, Appendix One `altText`/`altChoices`/`altActions`/`ALT_FIXES` + the data's shape, `promptVignette` (incl. every Prompt maps to a known picture), `eraFor`, state normalization `normalizeState`/`normMem`/`defaultState`, the second game's idea packs, and the second game: change parsing, effects, travel, tiers, the bottom-of-Arc rule, the Coffin, the Worm (generated and hand-made), and a check that all 95 Prompts parse). |
@@ -226,7 +226,7 @@ player only ever sees one decision. Three tabs: **Night**, **Vampire**,
      Prompt takes or changes (Check a Skill, Lose a Resource, Kill a
      Character…) in `#stepCards`. Tapping runs the existing guided
      action (pickers, quick-create, Memory ops); non-picker steps tick at once,
-     picker steps tick only when a trait is actually picked (new picker kinds: `toimmortal`, `chartores`, `editmem`/`edittrait` — these open the Memory/trait sheet; `gainMemorySlot`, `abandonEarth` (confirm; strikes every Character, Mark and Resource incl. the Diary, adds A Silver Sword, sets `nextPrompt` 10))
+     picker steps tick only when a trait is actually picked (new picker kinds: `toimmortal` (with no living mortal it offers “+ New immortal Character”, `createImmortalFromPicker`, which ticks the step and opens the new Character's sheet), `chartores`, `editmem`/`edittrait` — these open the Memory/trait sheet; `gainMemorySlot`, `abandonEarth` (confirm; strikes every Character, Mark and Resource incl. the Diary, adds A Silver Sword, sets `nextPrompt` 10))
      (`autoMarkStep` from `pickTrait`/`pickMemoryOp`); the ✓ (`markStep`) lets
      the player tick it by hand. Every other action sits in a collapsed
      “Something else…” (`details.more-actions` → the old `#promptActions`).
@@ -646,7 +646,7 @@ under that subpath. Every asset the SW precaches must stay same-origin/relative.
 ### Bumping the service worker cache
 If you change any cached asset (`index.html`, `styles.css`, `logic.js`,
 `app.js`, `data.js`, `manifest.json`, `assets/*.wav`, `assets/icon-*.png`), bump
-`CACHE_NAME` in `sw.js` (currently `-v72`). Bumping it is also what makes the
+`CACHE_NAME` in `sw.js` (currently `-v73`). Bumping it is also what makes the
 deployed `sw.js` byte-different, which is what triggers the tap-to-update toast
 for existing installs. The SW also network-first-loads navigations, so updates
 generally land on next load even without a bump — but bump for certainty, and
@@ -817,7 +817,7 @@ until it lands.)*
 
 ### Done
 
-**Playthrough fixes** (15 full TYOV games + 4 So You've Met games driven through the UI) — “Create a Skill based on a Memory” (2b, 13b, 20a, 21b, 23a, 55a, 63b, 71a) offered a Memory step whose first tap forgot a Memory; now it's only Gain a Skill. A substituted pick (no Skill to check → lose a Resource, or the reverse) now ticks the step. “Uncheck a Skill” (30c) and regain-only Resource steps (58a; 14a/44c's reclaim) no longer go down the substitution ladder. So You've Met: “Create an unusual Relationship” (was “a unusual”). Seen and kept: a new Memory opens on the Vampire tab to be named; declining the game-over offer lets play go on (Guided).
+**Playthrough fixes** (15 full TYOV games + 4 So You've Met games driven through the UI) — “Create a Skill based on a Memory” (2b, 13b, 20a, 21b, 23a, 55a, 63b, 71a) offered a Memory step whose first tap forgot a Memory; now it's only Gain a Skill. A substituted pick (no Skill to check → lose a Resource, or the reverse) now ticks the step. “Uncheck a Skill” (30c) and regain-only Resource steps (58a; 14a/44c's reclaim) no longer go down the substitution ladder. So You've Met: “Create an unusual Relationship” (was “a unusual”). 26a with no living mortal now offers “+ New immortal Character”. Seen and kept: a new Memory opens on the Vampire tab to be named; declining the game-over offer lets play go on (Guided).
 
 **Switch game** — ⋯ → Switch to the other game: opens your latest chronicle of it, or starts one in a new slot; each game keeps its own save.
 
