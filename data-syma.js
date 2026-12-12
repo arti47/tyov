@@ -414,7 +414,7 @@ const symaPrompts = {
    ]
   },
   "b": {
-   "text": "The Vampire acts badly, foolishly, or dangerously to get what it wants. Create an Unusual Relationship who seeks out vampires by exploiting their need for this very thing. Change a Life or a Secret to a Betrayal or a Strength.",
+   "text": "The Vampire has arranged to have an easy, legal, or ethical source of sustenance. Pick one. The other two options become problematic.",
    "options": [
     "It’s the best you could arrange, given what you had to work with. Now you are knee-deep in the Vampire’s blood sourcing and see no way out.\nChange any Experience to a Trust or a Life. Remove a Skull from your Character.",
     "The Vampire did an excellent job of keeping its system secret but things are collapsing all around it. You can see this; the Vampire can’t. The Vampire is in great danger.\nChange a Life or a Secret to a Strength."
