@@ -791,3 +791,14 @@ test('symaEffects: conditional Skulls and Coffin checks name their condition', (
     assert.strictEqual(symaEffects('Check the Coffin for a different Relationship, if they PASS the test then they are consumed.').cond.coffin, '');
     assert.strictEqual(symaEffects('To stop this change, Check the Coffin. If you support it, Check the Coffin.').cond.coffin, '');
 });
+
+test('symaEffects: 73c and 1c ask for two Relationships', () => {
+    const { symaEffects } = require('../logic.js');
+    const { symaPrompts: P } = require('../data-syma.js');
+    assert.match(P[73].c.text, /create a Relationship entry for it\.$/);
+    const c73 = symaEffects(P[73].c.text);
+    assert.deepEqual(c73.createRel, ['unusual', 'supernatural']);
+    assert.deepEqual(c73.createRel2, ['any']);
+    assert.deepEqual(symaEffects(P[1].c.text).createRel2, ['any']);
+    assert.strictEqual(symaEffects('Create a Mundane Relationship.').createRel2, null);
+});

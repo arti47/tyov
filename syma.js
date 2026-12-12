@@ -724,6 +724,8 @@ function symaDoSteps(fx) {
     });
     if (fx.clearRelSkulls) s.push({ k: 'clearRel', title: 'Remove all Skulls from a Relationship', run: 'symaRelClearPick()', icon: 'i-people', keep: true });
     if (fx.createRel) s.push({ k: 'createRel', title: 'Create ' + (fx.createRel[0] === 'any' ? 'a' : fx.createRel.map(function (k) { return (/^[aeiou]/i.test(k) ? 'an ' : 'a ') + k; }).join(' or ')) + ' Relationship' + (fx.createSkulls ? ' with ' + fx.createSkulls + ' Skulls' : ''), run: 'symaNewRel(\'' + (fx.createRel[0] === 'any' ? 'mundane' : fx.createRel[0]) + '\',\'createRel\'' + (fx.createSkulls ? ',' + fx.createSkulls : '') + ')', icon: 'i-person-plus', keep: true });
+    // 73c (the device), 1c ("two new Relationships"): a second one.
+    if (fx.createRel2) s.push({ k: 'createRel2', title: 'Create another ' + (fx.createRel2[0] === 'any' ? '' : fx.createRel2.join(' or ') + ' ') + 'Relationship', run: 'symaNewRel(\'' + (fx.createRel2[0] === 'any' ? 'mundane' : fx.createRel2[0]) + '\',\'createRel2\')', icon: 'i-person-plus', keep: true });
     if (fx.setSkulls) s.push({ k: 'setSkullsN', title: 'Set your Skulls to ' + fx.setSkulls, run: 'symaSetSkullsTo(' + fx.setSkulls + ')', icon: 'i-skull', keep: true });
     if (fx.sendAway) s.push({ k: 'safe', title: 'Send a Relationship away to safety', run: 'symaSafePick()', icon: 'i-people', keep: true });
     if (fx.eraseRel) s.push({ k: 'erase', title: 'Erase a Relationship — they never existed', run: 'symaErasePick()', icon: 'i-people', keep: true });

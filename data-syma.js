@@ -1390,7 +1390,7 @@ const symaPrompts = {
    ]
   },
   "c": {
-   "text": "The Vampire possesses a terrible tool or weapon with a destructive scope that is difficult to comprehend. Is it a neutron bomb, a highly infectious necromantic virus, or the fist-sized seed of a black hole? Does the Vampire stroke this device, whispering to it of endings yet to be made? Is it hiding the thing from others who are eager to utilize it? Is the weapon sitting on a shelf, lost among the bric-a-brac? Does exposure to the quiescent weapon subtly change you or the Vampire? Begin a New Arc with an Experience that introduces an Unusual or Supernatural Relationship who has an interest in the device. The device itself has intelligence and goals, or some equivalent–create"
+   "text": "The Vampire possesses a terrible tool or weapon with a destructive scope that is difficult to comprehend. Is it a neutron bomb, a highly infectious necromantic virus, or the fist-sized seed of a black hole? Does the Vampire stroke this device, whispering to it of endings yet to be made? Is it hiding the thing from others who are eager to utilize it? Is the weapon sitting on a shelf, lost among the bric-a-brac? Does exposure to the quiescent weapon subtly change you or the Vampire? Begin a New Arc with an Experience that introduces an Unusual or Supernatural Relationship who has an interest in the device. The device itself has intelligence and goals, or some equivalent–create a Relationship entry for it."
   }
  },
  "74": {

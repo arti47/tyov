@@ -831,13 +831,24 @@
         relText.replace(/\bsubtract (a|one|two|three|\d+) skulls? from\b/gi, function (m, n) { e.relSkulls.push({ n: -numWord(n), each: false }); return m; });
         // "Create a Relationship", "Create a dangerous Unusual, or Supernatural
         // Relationship", "Create what seems to be a Mundane Relationship"…
-        var cr = now.match(/\bcreate\b(?!\s+(?:a\s+new\s+|an?\s+)?Arc\b)([^.]{0,60}?)\bRelationships?\b/i) ||
-            now.match(/\bMake\b[^.]{0,60}?\binto an? ([^.]{0,30}?)\bRelationship\b/i) || // 36c
-            now.match(/\bintroduc(?:es|ing)\s+([^.]{0,40}?)\bRelationships?\b/i); // 73c
-        if (cr) {
-            var kinds = (cr[1].match(/\b(mundane|unusual|supernatural)\b/gi) || []).map(function (k) { return k.toLowerCase(); });
-            e.createRel = kinds.length ? kinds.filter(function (k, i) { return kinds.indexOf(k) === i; }) : ['any'];
-        }
+        // Every Relationship the text asks for, in order: "Create … Relationship",
+        // 36c's "Make … into a … Relationship", "introduces/introducing …" (1c, 7c,
+        // 73c). The first is `createRel`; a second (73c's device, 1c's "two new
+        // Relationships") is `createRel2`.
+        var found = [];
+        [/\bcreate\b(?!\s+(?:a\s+new\s+|an?\s+)?Arc\b)([^.]{0,60}?)\bRelationships?\b/gi,
+            /\bMake\b[^.]{0,60}?\binto an? ([^.]{0,30}?)\bRelationship\b/gi,
+            /\bintroduc(?:es|ing)\s+([^.]{0,40}?)\bRelationships?\b/gi].forEach(function (re) {
+            var m;
+            while ((m = re.exec(now))) found.push({ at: m.index, words: m[1] });
+        });
+        found.sort(function (a, b) { return a.at - b.at; });
+        var kindsOf = function (w) {
+            var ks = (w.match(/\b(mundane|unusual|supernatural)\b/gi) || []).map(function (k) { return k.toLowerCase(); });
+            return ks.length ? ks.filter(function (k, i) { return ks.indexOf(k) === i; }) : ['any'];
+        };
+        if (found.length) e.createRel = kindsOf(found[0].words);
+        e.createRel2 = found.length > 1 ? kindsOf(found[1].words) : found.length && /\btwo\b/i.test(found[0].words) ? e.createRel : null;
         var rt = t.match(/\breturn to Prompt (\w+)/i) || t.match(/\bgo back to Prompt (\w+)/i);
         if (rt) e.goTo = numWord(rt[1]);
         if (/\bReturn to Normal\b/.test(t)) e.rtn = e.goTo || true;
