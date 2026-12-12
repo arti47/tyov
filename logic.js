@@ -781,6 +781,8 @@
         e.setSkulls = ss ? numWord(ss[1]) : 0;
         // 51c: "Erase a Relationship; they never existed."
         e.eraseRel = /\bErase a Relationship\b/i.test(t);
+        // 59a: a Relationship sent to safety "will accrue no more Skulls and cannot be taken by the Vampire".
+        e.sendAway = /\baccrue no more Skulls\b/i.test(t);
         if (/\bgive (?:them|it|him|her) that many Skulls\b/i.test(t)) e.relSkulls.push({ n: 'd10', each: false });
         t.replace(/\b(add|give)\s+(?:(that|the|this|each|every|all|a|them|him|her|it)\s+(?:relationships?\s+)?)?(a|an|one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+skulls?(?:\s+to\s+(each|every|all|that|the|this|a)\b)?/gi,
             function (m, verb, who1, n, who2) {

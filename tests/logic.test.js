@@ -736,3 +736,9 @@ test('symaReminders: 66c "perish within three Prompts" is a three-Prompt reminde
     assert.strictEqual(r[0].kind, 'span');
     assert.strictEqual(r[0].n, 3);
 });
+
+test('symaEffects: 59a sends a Relationship away to safety', () => {
+    const { symaEffects } = require('../logic.js');
+    assert.strictEqual(symaEffects('You say your goodbyes Change a Trust to a Strength or a Betrayal. That Relationship will accrue no more Skulls and cannot be taken by the Vampire.').sendAway, true);
+    assert.strictEqual(symaEffects('Add a Skull to the Relationship.').sendAway, false);
+});

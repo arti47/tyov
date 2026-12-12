@@ -80,7 +80,7 @@ function symaNormalize(d) {
     s.cur = s.players.length ? Math.max(0, Math.min(s.players.length - 1, Number(s.cur) || 0)) : 0;
     s.rels = (Array.isArray(s.rels) ? s.rels : []).map(function (r) {
         return { id: r.id || symaId(), name: String(r.name || ''), pronouns: String(r.pronouns || ''),
-            desc: String(r.desc || ''), kind: r.kind || 'mundane', skulls: Math.max(0, Number(r.skulls) || 0), gone: !!r.gone };
+            desc: String(r.desc || ''), kind: r.kind || 'mundane', skulls: Math.max(0, Number(r.skulls) || 0), gone: !!r.gone, safe: !!r.safe };
     });
     if (!Array.isArray(s.coffin) || !s.coffin.length) s.coffin = [symaRoll(10)];
     s.skulls = Math.max(0, Number(s.skulls) || 0);
@@ -721,6 +721,7 @@ function symaDoSteps(fx) {
     });
     if (fx.createRel) s.push({ k: 'createRel', title: 'Create ' + (fx.createRel[0] === 'any' ? 'a' : fx.createRel.map(function (k) { return (/^[aeiou]/i.test(k) ? 'an ' : 'a ') + k; }).join(' or ')) + ' Relationship', run: 'symaNewRel(\'' + (fx.createRel[0] === 'any' ? 'mundane' : fx.createRel[0]) + '\',\'createRel\')', icon: 'i-person-plus', keep: true });
     if (fx.setSkulls) s.push({ k: 'setSkullsN', title: 'Set your Skulls to ' + fx.setSkulls, run: 'symaSetSkullsTo(' + fx.setSkulls + ')', icon: 'i-skull', keep: true });
+    if (fx.sendAway) s.push({ k: 'safe', title: 'Send a Relationship away to safety', run: 'symaSafePick()', icon: 'i-people', keep: true });
     if (fx.eraseRel) s.push({ k: 'erase', title: 'Erase a Relationship — they never existed', run: 'symaErasePick()', icon: 'i-people', keep: true });
     if (fx.story) s.push({ k: 'story', title: 'The Vampire Tells a Story', run: 'symaTellStory()', icon: 'i-eye' });
     if (fx.setSkullsD10) s.push({ k: 'setSkulls', title: 'Roll a d10: that is your Skulls now', run: 'symaSetSkullsD10()', icon: 'i-die', keep: true });
@@ -789,7 +790,7 @@ function symaRelSkullsAll(n, key) {
         confirmLabel: 'Apply',
         onConfirm: function () {
             symaPushUndo();
-            syma.rels.forEach(function (r) { if (!r.gone) r.skulls = Math.max(0, r.skulls + n); });
+            syma.rels.forEach(function (r) { if (!r.gone && !(n > 0 && r.safe)) r.skulls = Math.max(0, r.skulls + n); });
             symaMark(key);
             symaRenderAll();
             symaPersist();
@@ -800,7 +801,8 @@ function symaRelSkullsPick(n, key) {
     var alive = syma.rels.filter(function (r) { return !r.gone; });
     setText('editSheetTitle', (n > 0 ? 'Add ' : 'Remove ') + Math.abs(n) + ' Skull' + (Math.abs(n) === 1 ? '' : 's'));
     el('editSheetBody').innerHTML = (alive.length ? alive.map(function (r) {
-        return '<button type="button" class="tp-row" onclick="symaRelSkullsOne(\'' + r.id + '\',' + n + ',\'' + key + '\')"><b>' + escapeHtml(r.name) + '</b> ' + symaSkullsHtml(r.skulls, 'skulls-sm') + '</button>';
+        var shut = n > 0 && r.safe;
+        return '<button type="button" class="tp-row"' + (shut ? ' disabled' : '') + ' onclick="symaRelSkullsOne(\'' + r.id + '\',' + n + ',\'' + key + '\')"><b>' + escapeHtml(r.name) + '</b> ' + symaSkullsHtml(r.skulls, 'skulls-sm') + (shut ? ' <i>safe away — no more Skulls</i>' : '') + '</button>';
     }).join('') : '<p class="empty-note">No Relationships in play.</p>') +
         '<div class="sheet-actions"><button class="btn-strike" onclick="symaNewRel(\'mundane\')">+ New Relationship</button><button class="btn-strike" onclick="closeEditSheet()">Cancel</button></div>';
     openEditSheetEl();
@@ -828,6 +830,27 @@ function symaEraseRel(id) {
     symaRenderAll();
     symaPersist();
 }
+// 59a: send a Relationship away to safety — no more Skulls, and the Vampire
+// can't take them (no Coffin check for them).
+function symaSafePick() {
+    var alive = syma.rels.filter(function (r) { return !r.gone && !r.safe; });
+    setText('editSheetTitle', 'Send a Relationship away');
+    el('editSheetBody').innerHTML = '<p class="section-help is-open">They gain no more Skulls and the Vampire cannot take them. You can still write about them.</p>' +
+        (alive.length ? alive.map(function (r) {
+            return '<button type="button" class="tp-row" onclick="symaSendAway(\'' + r.id + '\')"><b>' + escapeHtml(r.name) + '</b> ' + symaSkullsHtml(r.skulls, 'skulls-sm') + '</button>';
+        }).join('') : '<p class="empty-note">No Relationships in play.</p>') +
+        '<div class="sheet-actions"><button class="btn-strike" onclick="closeEditSheet()">Cancel</button></div>';
+    openEditSheetEl();
+}
+function symaSendAway(id) {
+    symaPushUndo();
+    var r = symaRel(id);
+    if (r) r.safe = true;
+    closeEditSheet();
+    symaMark('safe');
+    symaRenderAll();
+    symaPersist();
+}
 function symaRelSkullsD10(key) {
     var n = symaRoll(10);
     toast('d10 = ' + n + '.', 'info');
@@ -836,7 +859,7 @@ function symaRelSkullsD10(key) {
 function symaRelSkullsOne(id, n, key) {
     symaPushUndo();
     var r = symaRel(id);
-    if (r) r.skulls = Math.max(0, r.skulls + n);
+    if (r && !(n > 0 && r.safe)) r.skulls = Math.max(0, r.skulls + n);
     closeEditSheet();
     symaMark(key);
     symaRenderAll();
@@ -952,7 +975,7 @@ function symaKeepLasting() {
 // ---- The Coffin ----
 function symaOpenCoffin(forRel) {
     var who = forRel || 'me';
-    var alive = syma.rels.filter(function (r) { return !r.gone; });
+    var alive = syma.rels.filter(function (r) { return !r.gone && !r.safe; });
     var canTrust = TYOV.symaEligibleArcs(syma.arcs, ['trust']).length > 0;
     setText('editSheetTitle', 'Check the Coffin');
     el('editSheetBody').innerHTML =
@@ -1353,15 +1376,16 @@ function symaRenderRels() {
         return '<li class="rel-card' + (r.gone ? ' is-gone' : '') + '"><button type="button" class="rel-main" onclick="symaEditRel(\'' + r.id + '\')">' +
             sigilHtml({ text: r.name, type: r.kind === 'supernatural' ? 'Immortal' : 'Mortal' }) +
             '<span class="rel-text"><b>' + escapeHtml(r.name) + '</b>' + (r.pronouns ? ' <i>' + escapeHtml(r.pronouns) + '</i>' : '') +
-            '<span class="rel-desc">' + escapeHtml(r.desc) + '</span><span class="rel-kind">' + escapeHtml(r.kind) + (r.gone ? ' · gone' : '') + '</span></span></button>' +
+            '<span class="rel-desc">' + escapeHtml(r.desc) + '</span><span class="rel-kind">' + escapeHtml(r.kind) + (r.gone ? ' · gone' : '') + (r.safe ? ' · safe away' : '') + '</span></span></button>' +
             '<span class="rel-skulls">' + symaSkullsHtml(r.skulls, 'skulls-sm') +
             '<button class="mini" onclick="symaRelSkull(\'' + r.id + '\',-1)" aria-label="Remove a Skull">−</button>' +
-            '<button class="mini" onclick="symaRelSkull(\'' + r.id + '\',1)" aria-label="Add a Skull">+</button></span></li>';
+            '<button class="mini" onclick="symaRelSkull(\'' + r.id + '\',1)" aria-label="Add a Skull"' + (r.safe ? ' disabled' : '') + '>+</button></span></li>';
     }).join('') : '<li class="t-empty">No one yet.</li>';
 }
 function symaRelSkull(id, n) {
-    symaPushUndo();
     var r = symaRel(id);
+    if (r && n > 0 && r.safe) { toast(r.name + ' is safe away and gains no more Skulls.', 'info'); return; }
+    symaPushUndo();
     if (r) r.skulls = Math.max(0, r.skulls + n);
     symaRenderYou();
     symaPersist();
@@ -1712,7 +1736,7 @@ function symaBook() {
         }) };
     });
     sections.push({ h: 'Relationships', items: syma.rels.map(function (r) {
-        return { title: r.name + (r.pronouns ? ' (' + r.pronouns + ')' : ''), tag: r.gone ? 'gone' : r.kind,
+        return { title: r.name + (r.pronouns ? ' (' + r.pronouns + ')' : ''), tag: r.gone ? 'gone' : r.safe ? 'safe away' : r.kind,
             lines: r.desc ? [r.desc] : [], struck: r.gone };
     }) });
     if (syma.lasting.length) sections.push({ h: 'Lasting rules', items: syma.lasting.map(function (l) {
@@ -1748,7 +1772,7 @@ function symaExportMarkdown() {
         });
     });
     md += '## Relationships\n\n';
-    syma.rels.forEach(function (r) { md += '- ' + r.name + (r.pronouns ? ' (' + r.pronouns + ')' : '') + ', ' + r.skulls + ' Skulls' + (r.desc ? ' — ' + r.desc : '') + (r.gone ? ' *(gone)*' : '') + '\n'; });
+    syma.rels.forEach(function (r) { md += '- ' + r.name + (r.pronouns ? ' (' + r.pronouns + ')' : '') + ', ' + r.skulls + ' Skulls' + (r.desc ? ' — ' + r.desc : '') + (r.gone ? ' *(gone)*' : '') + (r.safe ? ' *(safe away)*' : '') + '\n'; });
     md += '\n## Nights\n\n';
     syma.nights.forEach(function (n, i) { md += (i + 1) + '. ' + (n.player ? n.player + ', ' : '') + 'Prompt ' + n.prompt + n.tier + (n.type ? ' — ' + symaTypeLabel(n.type) : '') + (n.text ? ': ' + n.text : '') + '\n'; });
     var blob = new Blob([md], { type: 'text/markdown' });
