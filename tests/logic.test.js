@@ -728,3 +728,11 @@ test('promptActions: a Skill "based on a Memory" keeps the Memory (no Memory ste
     assert.deepEqual(acts, ['newSkill']);
     assert.ok(promptActions('Convert a Memory to a Skill; strikeout that Memory.').includes('memory'));
 });
+
+test('symaReminders: 66c "perish within three Prompts" is a three-Prompt reminder', () => {
+    const { symaReminders } = require('../logic.js');
+    const r = symaReminders('If the Vampire refuses to take up its bad old ways it will perish within three Prompts and your life');
+    assert.strictEqual(r.length, 1);
+    assert.strictEqual(r[0].kind, 'span');
+    assert.strictEqual(r[0].n, 3);
+});

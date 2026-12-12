@@ -829,7 +829,7 @@
                 if (at) out.push({ kind: 'at', n: at, text: s });
                 return;
             }
-            if ((m = s.match(/\b(?:next|at least|within the next|over the next)\s+(few|several|\w+)\s+Prompts?(?:\s+rolls)?\b/i)) && (/Prompts\b|Prompt rolls\b/i.test(m[0]))) {
+            if ((m = s.match(/\b(?:next|at least|within(?: the next)?|over the next)\s+(few|several|\w+)\s+Prompts?(?:\s+rolls)?\b/i)) && (/Prompts\b|Prompt rolls\b/i.test(m[0]))) {
                 var n = /few|several/i.test(m[1]) ? 3 : numWord(m[1]);
                 if (n) out.push({ kind: 'span', n: n, text: s });
                 return;

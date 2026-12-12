@@ -45,7 +45,7 @@ function symaDefault() {
         coffin: [symaRoll(10)], coffinD6: false, survived: 0,
         prompt: 0, visits: {}, start: 5,
         turn: { stage: 'roll', tier: null, option: null, done: [], change: 0, free: false, roll: null },
-        nights: [], lasting: [], proxy: false, rtn: false, ended: null, became: false,
+        nights: [], lasting: [], proxy: false, rtn: false, ended: null, became: false, destroyed: false,
         opts: { speedrun: false, becomeAfter: 0, worm: null },
         victims: [], alts: {}, nextRoll: null, settings: {}, activeTab: 'play',
         dying: false, rtnDone: [], rtnRolling: false, reminders: [],
@@ -1204,6 +1204,7 @@ function symaKeepWrite() {
     if (syma.turn.free) { syma.skulls += 2; toast('Written freely: +2 Skulls.', 'warn'); }
     setVal('symaWriteText', '');
     var destroyed = !!syma.turn.destroy;
+    if (destroyed) syma.destroyed = true;
     symaFinishNight({ text: text, type: type, arc: arcIndex + 1, expId: exp.id });
     cue('keep');
     if (destroyed) symaStartRtn(0, 'The Vampire is destroyed.');
@@ -1241,6 +1242,8 @@ function symaFinishNight(rec, silent) {
 // ---- Ending & Return to Normal ----
 function symaEndGame(reason, died) {
     symaPushUndo();
+    // The ending names it when your Character destroyed the Vampire.
+    if (syma.destroyed && !died && !/destroy/i.test(reason)) reason = 'You destroyed the Vampire. ' + reason;
     syma.ended = { reason: reason, died: !!died };
     syma.rtn = false;
     syma.turn.stage = 'roll';
