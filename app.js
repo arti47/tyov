@@ -2012,25 +2012,32 @@ function activeResourceCount() {
 
 var openTraitPicker = null; // the currently-open popover element, or null
 
+// When the ladder swaps the picker (no Skill to check → lose a Resource, or
+// the reverse), a pick there completes the step that was asked for.
+var ladderFor = null; // { kind: picker kind opened instead, step: step it stands for }
 function promptCheckSkill() {
+    ladderFor = null;
     var res = TYOV.resolveTraitAction('check', uncheckedSkillCount(), activeResourceCount());
-    if (res.result === 'check') {
+    if (res.result === 'check' || !TYOV.ladderApplies('check', state.display.promptText)) {
         showTraitPicker('skills', el('btnCheckSkill'));
     } else if (res.result === 'substitute-lose') {
         toast(res.message, 'warn');
         showTraitPicker('resources', el('btnLoseResource'));
+        ladderFor = { kind: 'resources', step: 'check' }; // after: opening closes any old picker
     } else {
         offerGameOver(res.message);
     }
 }
 
 function promptLoseResource() {
+    ladderFor = null;
     var res = TYOV.resolveTraitAction('lose', uncheckedSkillCount(), activeResourceCount());
-    if (res.result === 'lose') {
+    if (res.result === 'lose' || !TYOV.ladderApplies('lose', state.display.promptText)) {
         showTraitPicker('resources', el('btnLoseResource'));
     } else if (res.result === 'substitute-check') {
         toast(res.message, 'warn');
         showTraitPicker('skills', el('btnCheckSkill'));
+        ladderFor = { kind: 'skills', step: 'lose' }; // after: opening closes any old picker
     } else {
         offerGameOver(res.message);
     }
@@ -2051,6 +2058,7 @@ function closeTraitPicker() {
         openTraitPicker.parentNode.removeChild(openTraitPicker);
     }
     openTraitPicker = null;
+    ladderFor = null;
 }
 
 // kind: 'skills' (check/un-check) | 'resources' (lose/restore)
@@ -4331,7 +4339,7 @@ function fillStepCards(boxId, acts) {
 var PICKER_STEP = { skills: 'check', resources: 'lose', characters: 'kill', loseskills: 'loseSkill', losemarks: 'loseMark', memoryops: 'memory',
     toimmortal: 'toImmortal', unaging: 'unaging', chartores: 'charToResource', editmem: 'editMemory', edittrait: 'editTrait', dreamland: 'dreamland', reversemark: 'reverseMark' };
 function autoMarkStep(kind) {
-    var a = PICKER_STEP[kind];
+    var a = ladderFor && ladderFor.kind === kind ? ladderFor.step : PICKER_STEP[kind];
     if (!a || !state.turn || (state.turn.stage !== 'obey' && state.turn.stage !== 'gain' && !isCompact())) return;
     if (nightActions().indexOf(a) !== -1 && state.turn.done.indexOf(a) === -1) markStep(a, true);
 }

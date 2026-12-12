@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const {
-    escapeHtml, getTier, getPromptText, parseMarkdown, rollDice, resolveTraitAction, rollMeaning, pickSuggestions, fillTemplate, traitForms,
+    escapeHtml, getTier, getPromptText, parseMarkdown, rollDice, resolveTraitAction, ladderApplies, rollMeaning, pickSuggestions, fillTemplate, traitForms,
     genId, defaultState, normMem, normalizeState, SAVE_VERSION
 } = require('../logic.js');
 
@@ -709,4 +709,20 @@ test('Appendix One lasting rules: 77a reverse Mark, 55c add the d6, 134a kept fo
     assert.strictEqual(n.reverseMark, ''); assert.strictEqual(n.nextRollAdd, false);
     const k = L.normalizeState(Object.assign(L.defaultState(), { reverseMark: 'm1', nextRollAdd: true }));
     assert.strictEqual(k.reverseMark, 'm1'); assert.strictEqual(k.nextRollAdd, true);
+});
+
+test('ladderApplies: only a real check / lose uses the substitution ladder', () => {
+    assert.equal(ladderApplies('check', 'You reinvent yourself and how you relate to the world. Uncheck a Skill.'), false);
+    assert.equal(ladderApplies('check', 'Check a Skill, gain a Skill, uncheck an ancient and surprising Skill.'), true);
+    assert.equal(ladderApplies('lose', 'Recover any stationary Resources for which you still have a Memory.'), false);
+    assert.equal(ladderApplies('lose', 'You are hounded for your crime. Check a Skill, lose a Resource.'), true);
+    assert.equal(ladderApplies('lose', 'You may either reclaim a Resource they took, or destroy them.'), false);
+    assert.equal(ladderApplies('check', ''), true);
+});
+
+test('promptActions: a Skill "based on a Memory" keeps the Memory (no Memory step)', () => {
+    const { promptActions } = require("../logic.js");
+    const acts = promptActions('How do you avoid the eye of the government? Create a Skill based on a Memory.');
+    assert.deepEqual(acts, ['newSkill']);
+    assert.ok(promptActions('Convert a Memory to a Skill; strikeout that Memory.').includes('memory'));
 });

@@ -121,6 +121,17 @@
     // `action` is 'check' (a Skill) or 'lose' (a Resource). Pure: takes counts,
     // returns { result, message } where result is one of
     //   'check' | 'lose' | 'substitute-lose' | 'substitute-check' | 'gameover'.
+    // Does the substitution ladder apply to this Prompt's step? Only when it
+    // really asks you to check a Skill / lose a Resource: a Prompt that only
+    // says "Uncheck a Skill" (30c) or only regains a Resource (58a "Recover
+    // any stationary Resources") opens its picker as is.
+    var REAL_CHECK = /\bcheck(?:ing)? (?:a|an|one|two|three|another|any|\d+)?\s*(?:\w+\s)?skills?\b/i;
+    var REAL_LOSE = /\b(?:lose|destroy|strike ?out|discard|throw away|trade|convert|giv(?:e|ing) up|spend) (?:a|an|one|two|three|any|your)?\s*(?:\w+\s){0,4}resources?\b|\b(?:lose|throw away|destroy) your diary\b|\bwhat resource do you lose\b|\bbribe\b[^.]{0,30}\bresources\b/i;
+    function ladderApplies(action, text) {
+        if (!text) return true;
+        return action === 'check' ? REAL_CHECK.test(text) : REAL_LOSE.test(text);
+    }
+
     function resolveTraitAction(action, uncheckedSkills, activeResources) {
         uncheckedSkills = uncheckedSkills || 0;
         activeResources = activeResources || 0;
@@ -373,7 +384,7 @@
         ['newCharacter', /\bcreate\b(?:(?!\bexperience\b)[^.]){0,30}?\b(?:characters?|mortals?|immortals?)\b/i],
         ['mark', /\b(?:gain|create|take|receive)\b[^.]{0,25}?\bmark\b/i],
         ['loseMark', /\b(?:remove|lose|erase) (?:a|one|any|your)?\s*mark\b/i],
-        ['memory', /\blose a memory slot\b|\b(?:strike ?out|lose|forget|erase|regain) (?:a|an|one|two|three|any|your)?\s*(?:(?!(?:nouns?|verbs?|experiences?|sentences?)\b)\w+\s){0,4}memor(?:y|ies)\b|\bbased on (?:a|an|one)?\s*(?:\w+\s)?memory\b|\bconvert(?:ing)? (?:a|an|one)?\s*(?:\w+\s)?memory\b|\b(?:gain|get) back\b[^.]{0,20}\bmemory\b/i],
+        ['memory', /\blose a memory slot\b|\b(?:strike ?out|lose|forget|erase|regain) (?:a|an|one|two|three|any|your)?\s*(?:(?!(?:nouns?|verbs?|experiences?|sentences?)\b)\w+\s){0,4}memor(?:y|ies)\b|\bconvert(?:ing)? (?:a|an|one)?\s*(?:\w+\s)?memory\b|\b(?:gain|get) back\b[^.]{0,20}\bmemory\b/i],
         // rewriting the words of a Memory (or starring it): opens its sheet
         ['editMemory', /\b(?:change|modify|swap|draw a star)\b[^.?!]{0,40}\bmemor(?:y|ies)\b|\bmemory and modify\b|\berase the first sentence\b|\b(?:nouns|verbs)\b[^.]{0,40}\bmemor|\bswap two verbs\b|\bexperience from a memory\b/i],
         // rewriting a trait in place
@@ -961,6 +972,7 @@
         parseMarkdown: parseMarkdown,
         rollDice: rollDice,
         resolveTraitAction: resolveTraitAction,
+        ladderApplies: ladderApplies,
         rollMeaning: rollMeaning,
         pickSuggestions: pickSuggestions,
         fillTemplate: fillTemplate,

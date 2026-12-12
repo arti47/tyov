@@ -719,7 +719,7 @@ function symaDoSteps(fx) {
         var label = (r.n > 0 ? 'Add ' + r.n : 'Remove ' + (-r.n)) + (Math.abs(r.n) === 1 ? ' Skull' : ' Skulls') + (r.each ? ' to each Relationship' : (r.n > 0 ? ' to a Relationship' : ' from a Relationship'));
         s.push({ k: 'rel' + i, title: label, run: r.each ? 'symaRelSkullsAll(' + r.n + ',\'rel' + i + '\')' : 'symaRelSkullsPick(' + r.n + ',\'rel' + i + '\')', icon: 'i-people', keep: true });
     });
-    if (fx.createRel) s.push({ k: 'createRel', title: 'Create ' + (fx.createRel[0] === 'any' ? 'a' : fx.createRel.map(function (k) { return 'a ' + k; }).join(' or ')) + ' Relationship', run: 'symaNewRel(\'' + (fx.createRel[0] === 'any' ? 'mundane' : fx.createRel[0]) + '\',\'createRel\')', icon: 'i-person-plus', keep: true });
+    if (fx.createRel) s.push({ k: 'createRel', title: 'Create ' + (fx.createRel[0] === 'any' ? 'a' : fx.createRel.map(function (k) { return (/^[aeiou]/i.test(k) ? 'an ' : 'a ') + k; }).join(' or ')) + ' Relationship', run: 'symaNewRel(\'' + (fx.createRel[0] === 'any' ? 'mundane' : fx.createRel[0]) + '\',\'createRel\')', icon: 'i-person-plus', keep: true });
     if (fx.setSkulls) s.push({ k: 'setSkullsN', title: 'Set your Skulls to ' + fx.setSkulls, run: 'symaSetSkullsTo(' + fx.setSkulls + ')', icon: 'i-skull', keep: true });
     if (fx.eraseRel) s.push({ k: 'erase', title: 'Erase a Relationship — they never existed', run: 'symaErasePick()', icon: 'i-people', keep: true });
     if (fx.story) s.push({ k: 'story', title: 'The Vampire Tells a Story', run: 'symaTellStory()', icon: 'i-eye' });
