@@ -733,7 +733,8 @@
         sentences(text).forEach(function (sen) {
             var m = sen.match(/\b(?:change|turn)\s+((?:a|an|any|anything|and)\b.*)$/i);
             if (m && !/\bstrike through\b/i.test(sen) && (symaTypesIn(m[1]).length || /\bany(thing)?\b/i.test(m[1]))) {
-                var body = m[1];
+                // 29b's "Change a Truth or a Secret…": the book's slip for Trust.
+                var body = m[1].replace(/\bTruth\b/g, 'Trust');
                 var parts = body.split(/\s+(?:into|to)\s+/);
                 var fromPart, toPart;
                 if (parts.length > 1) { fromPart = parts[0]; toPart = parts.slice(1).join(' to '); }

@@ -399,6 +399,8 @@ test('SYMA: Change rules are read from an option', () => {
     assert.deepStrictEqual(symaParseChanges('Change any Experience to a Secret or Trust.'), [{ from: 'any', to: ['secret', 'trust'] }]);
     // The book's "Change a Trust or Betrayal a Life" (no "into"): last type is the target.
     assert.deepStrictEqual(symaParseChanges('Change a Trust or Betrayal a Life.'), [{ from: ['trust', 'betrayal'], to: ['life'] }]);
+    // 29b's "Truth" is the book's slip for Trust.
+    assert.deepStrictEqual(symaParseChanges('Change a Truth or a Secret into a Strength. Take a Skull.'), [{ from: ['trust', 'secret'], to: ['strength'] }]);
     assert.deepStrictEqual(symaParseChanges('Change a Betrayal or Strength into any Experience.'), [{ from: ['betrayal', 'strength'], to: 'any' }]);
     assert.deepStrictEqual(symaParseChanges('Begin a New Arc with a Trust or a Secret describing it.'), [{ newArc: true, from: null, to: ['trust', 'secret'] }]);
     // Narrative "change" is not an instruction.
