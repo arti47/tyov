@@ -3087,6 +3087,84 @@ function closeGlossary() {
     if (!welcomeAlreadySeen()) openOverlay('welcomeOverlay');
 }
 
+// ⋯ → Rules: the whole game in the app's own words (not the book's text),
+// one collapsible section per topic. Static markup only — no user text.
+var RULES = {
+    tyov: [
+        ['The idea',
+         '<p>You write the life of a vampire across centuries. There is no opponent and no winning: the dice choose Prompts, you answer them, and your vampire slowly changes and forgets.</p>'],
+        ['Making your vampire',
+         '<p>Before the first roll you create, in this order:</p><ul>' +
+         '<li>a <b>name</b>, and who they were in mortal life;</li>' +
+         '<li>three <b>Skills</b> (things they can do) and three <b>Resources</b> (things they have: objects, places, money, servants);</li>' +
+         '<li>three <b>mortal Characters</b> from that life;</li>' +
+         '<li>a first <b>Memory</b> of the mortal life, then three more, each tying traits together;</li>' +
+         '<li>the <b>Immortal</b> who turned them (a Character), the <b>Mark</b> the turning left, and a fifth Memory of becoming a vampire.</li></ul>'],
+        ['A turn',
+         '<p><b>Roll</b> a d10 and a d6 and subtract the d6. Move that many Prompts forward; a negative result moves back, zero stays where you are. Your first roll counts from Prompt 1.</p>' +
+         '<p>Each Prompt has up to three entries. The first visit reads entry <b>a</b>, the second <b>b</b>, the third <b>c</b>. If you land on a Prompt with no entry left, move on to the next one that has.</p>' +
+         '<p><b>Answer</b> it in writing, <b>do</b> what it asks (check a Skill, lose a Resource, meet a Character…), then turn the answer into an <b>Experience</b>.</p>'],
+        ['Experiences and Memories',
+         '<p>An <b>Experience</b> is one sentence: what happened and why it matters to the vampire.</p>' +
+         '<p>Experiences are kept in <b>Memories</b>. A Memory holds up to three Experiences that belong together. Your vampire can hold <b>five</b> Memories. Each new Experience goes into a Memory it fits, or starts a new one.</p>' +
+         '<p>With five Memories and no room, one must go: <b>forget</b> it (strike it out for good) or move it to the Diary. Forgotten Memories are gone; the vampire cannot recall them.</p>' +
+         '<p>Some Prompts change a Memory: make it Hazy, Vast, Primal or Starred, rewrite it, or take a slot away. See “What the words mean”.</p>'],
+        ['The Diary',
+         '<p>A Diary is a Resource that holds up to <b>four</b> Memories outside your head. A Memory in the Diary gets no new Experiences. If you lose the Diary, every Memory in it is lost too.</p>'],
+        ['Skills and Resources',
+         '<p>When told to <b>check</b> a Skill, tick one that isn’t ticked yet and use it in your answer. A checked Skill can’t be checked again.</p>' +
+         '<p>When told to <b>lose</b> a Resource, strike one out and say how it went.</p>' +
+         '<p>If you must check a Skill but have none unchecked, lose a Resource instead. If you must lose a Resource but have none, check a Skill instead. If you can do neither, the game is over.</p>'],
+        ['Characters',
+         '<p>Characters are the people in the story, <b>mortal</b> or <b>immortal</b>. Mortals age and die: when the story moves on by a lifetime, strike out the mortals who could not have lived that long. When a Prompt kills a Character, strike them out.</p>'],
+        ['Marks',
+         '<p>A Mark is a visible sign of what the vampire is: a feature, a habit, a wound that never heals. Say how they hide it. Marks are kept unless a Prompt takes one.</p>'],
+        ['The end',
+         '<p>Prompts 72–80 each end the game: answer the last one and keep its Experience. The game also ends when you can neither check a Skill nor lose a Resource. Then read your Chronicle, or open it as a book.</p>'],
+        ['Optional rules in this app',
+         '<p><b>Alternative Prompts</b> (the Read step’s “Choose an alternative Prompt”): use a contributed Prompt from the book’s appendix instead.</p>' +
+         '<p><b>Keeper’s tools</b> hold the rarer rules: Reverse time, group play, going back one Prompt, jumping to a Prompt, reminders for future Prompts, and Pass a Century.</p>']
+    ],
+    syma: [
+        ['The idea',
+         '<p>You are a mortal whose life is interrupted by a Vampire. You don’t know what it is yet. You write how that meeting changes you, and whether you survive it.</p>'],
+        ['Making your mortal',
+         '<p>Write four <b>Life</b> Experiences, each starting its own <b>Arc</b>: who you are and the life you would have had; someone close to you; your hopes and labours; what you were doing just before.</p>' +
+         '<p>Then <b>meet the Vampire</b>: Change one of those Lives into a Secret or a Trust. Name at least three <b>Relationships</b>. You start with two Skulls, and a hidden d10 lies in the Coffin.</p>'],
+        ['A night',
+         '<p><b>Roll</b> a d10 and subtract a d6 to move through the 95 Prompts. <b>Read</b> the entry and choose one of its two options. <b>Do</b> what it asks: Skulls, the Coffin, new people. Then <b>write</b> an Experience.</p>'],
+        ['Arcs and Changes',
+         '<p>Each new Experience is written under the <i>bottom</i> Experience of an Arc and Changes it into another type: <b>Life</b>, <b>Trust</b>, <b>Secret</b>, <b>Strength</b> or <b>Betrayal</b>. The option tells you which Change to make.</p>' +
+         '<p>If no Arc fits, write freely anywhere and take two Skulls.</p>' +
+         '<p>Experiences aren’t truth: they are what you believe. A Betrayal can rewrite what you thought you knew.</p>'],
+        ['Skulls and the Coffin',
+         '<p>Skulls are danger. When a Prompt says <b>Check the Coffin</b>, choose whose story is at stake, reveal the die and compare it with that person’s Skulls. Lower than the Skulls, and the Vampire ends that story. Then the die is rolled again, hidden.</p>' +
+         '<p>If an Arc ends in a Trust, you may destroy the Vampire instead.</p>'],
+        ['Relationships',
+         '<p>Relationships are the people around you, each with their own Skulls. A failed Coffin check on one removes them from the story.</p>'],
+        ['Tell a Story',
+         '<p>Some Prompts ask the Vampire to tell a story. Draw three cards of pictures and words and tell it from them.</p>'],
+        ['Return to Normal and the end',
+         '<p>Some endings Return you to Normal: write one more Life under an Arc, then stop, or keep playing as everything Changes back into Life.</p>' +
+         '<p>The game ends when a Prompt says so, when the Coffin claims you, or when you choose to stop.</p>'],
+        ['Optional rules',
+         '<p>An especially bloody start (count from Prompt 1), the Worm (a shape for the story), becoming a vampire after surviving enough checks, Victim Speedrun, and playing with others on one device. Set them up at the end of setup or in Keeper’s tools.</p>']
+    ]
+};
+
+function openRules() {
+    var game = activeGame === 'syma' ? 'syma' : 'tyov';
+    editCtx = null;
+    setText('editSheetTitle', 'Rules');
+    el('editSheetBody').innerHTML = '<div class="rules">' +
+        RULES[game].map(function (s, i) {
+            return '<details class="chron-more rules-sec"' + (i === 0 ? ' open' : '') + '>' +
+                '<summary>' + s[0] + '</summary>' + s[1] + '</details>';
+        }).join('') + '</div>' +
+        '<div class="sheet-actions"><button onclick="closeEditSheet()">Close</button></div>';
+    openEditSheetEl();
+}
+
 // The ? button: pick between the two, rather than guessing which is wanted.
 function openHelpMenu() {
     showConfirm({

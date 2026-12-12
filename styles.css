@@ -3488,3 +3488,9 @@ body.keepsake-open { overflow: hidden; }
 .dice-log > summary,
 .syma-options > summary { padding: 12px 0; }
 .chron-more > summary { min-height: 44px; }
+
+/* ⋯ → Rules sheet */
+.rules-sec > summary { min-height: 44px; }
+.rules-sec p, .rules-sec ul { margin: 0.6em 0 0; line-height: 1.55; }
+.rules-sec ul { padding-left: 1.2em; }
+.rules-sec li { margin-bottom: 0.3em; }

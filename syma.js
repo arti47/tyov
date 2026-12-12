@@ -14,7 +14,7 @@
 //
 // Pure rules live in logic.js (TYOV.syma*); Prompt text in data-syma.js.
 
-/* global guardTaps, saveSetupDraft, clearSetupDraft, el, val, setVal, setText, escapeHtml, ico, toast, showConfirm, showAlert, showTab,
+/* global openRules, guardTaps, saveSetupDraft, clearSetupDraft, el, val, setVal, setText, escapeHtml, ico, toast, showConfirm, showAlert, showTab,
    setPageScroll, cue, playSound, autoGrow, autoGrowAll, artHtml, insertAtCaret, announce,
    openEditSheetEl, closeEditSheet, dieFace, playDawn, checked, setChecked, syncNameDisplay,
    rollMeaning, meaningTable, symaPrompts, symaAlt, symaIdeaPacks, TYOV, readSlots, writeSlots, sigilHtml, showWizard,
@@ -1759,19 +1759,8 @@ document.addEventListener('input', function (e) {
     symaSaveSoon();
 });
 
-// "How to play" for this game: a short summary in the app's own words.
-function symaHelp() {
-    setText('editSheetTitle', 'How to play');
-    el('editSheetBody').innerHTML = '<div class="syma-help">' +
-        '<p>You are a mortal whose life has been interrupted by a Vampire. You don’t know what it is yet.</p>' +
-        '<p><b>Each night:</b> roll (d10 − d6) to move through the 95 Prompts. Read the entry and choose one of its two options. Do what it asks — Skulls, the Coffin, new people. Then write an Experience.</p>' +
-        '<p><b>Arcs and Experiences.</b> Your story is kept in Arcs. Each new Experience is written under the <i>bottom</i> Experience of an Arc and Changes it into another type: <b>Life</b>, <b>Trust</b>, <b>Secret</b>, <b>Strength</b> or <b>Betrayal</b>. If nothing fits, write it anywhere and take two Skulls.</p>' +
-        '<p><b>Skulls and the Coffin.</b> Skulls are danger. A hidden d10 waits in the Coffin. When a Prompt says to Check it, the die is revealed: lower than the Skulls, and the Vampire ends that story.</p>' +
-        '<p><b>Experiences aren’t truth.</b> They are what your Character believes. Betrayals can rewrite what you thought you knew.</p>' +
-        '<p>The game ends when a Prompt says so, when the Coffin claims you, or when you decide to stop.</p></div>' +
-        '<div class="sheet-actions"><button onclick="closeEditSheet()">Close</button></div>';
-    openEditSheetEl();
-}
+// "How to play" for this game: the Rules sheet (app.js RULES.syma).
+function symaHelp() { openRules(); }
 
 // Called by showTab: refresh what that tab shows.
 function symaOnTab() { symaRenderAll(); }
