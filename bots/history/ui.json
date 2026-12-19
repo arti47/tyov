@@ -43,5 +43,14 @@
   "fresh": 140,
   "fails": 0,
   "warns": 2
+ },
+ {
+  "at": "2026-12-19T08:15:48.541Z",
+  "pictures": 140,
+  "same": 136,
+  "changed": 4,
+  "fresh": 0,
+  "fails": 0,
+  "warns": 2
  }
 ]

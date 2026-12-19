@@ -35,6 +35,7 @@ async function ready(u) {
     const st = await stage(u);
     if (st === "write") { await u.type("Answer the Prompt", "I wait by the window until the candle dies."); await u.tap(await u.sees("Next →") ? "Next →" : "Keep it"); }
     else if (st === "remember") { await u.tap({ css: "#keepShelf .vessel.is-open, #keepShelf .vessel-new", label: "a Memory with room" }); if (!(await shows(u, "#panel-play:not(.hidden) #night"))) await u.tap("Night"); }
+    else if (st === "gain") await u.tap("Keep it");     // the Gain beat's button
     else await u.tap("Continue");
   }
 }
@@ -190,6 +191,9 @@ module.exports = {
     { kind: "no-primary", screen: "Night · re|Vampire|Memory|Chronicle", why: "tiles, vessels and SYMA option cards are equal choices" },
     { kind: "dead-end", screen: "What the words mean", why: "a reference sheet; Got it closes it" },
     { kind: "help-needed", screen: "look-up-word|What the words mean", why: "the task is to open the help" },
+    { kind: "still-needs-help", screen: "look-up-word|What the words mean", why: "the task is to open the help, every time" },
+    // The Chronicle lists every night kept: each is an equal entry to open.
+    { kind: "choice-overload", screen: "Chronicle", why: "one entry per night by design" },
     { kind: "out-of-thumb", screen: "Night", why: "one-handed reach only; the Roll / Continue pills sit low" },
     // The welcome cards slide by scrolling, which the bot reads as taps doing nothing.
     { kind: "rage-tap", why: "welcome-card scroll artefact" },

@@ -2157,7 +2157,7 @@ function traitPickerHTML(kind) {
             items = items.filter(function (x) { return !x.checked || x.lost; });
         }
         body = !items.length && onlyUnchecked
-            ? '<p class="tp-empty">No unchecked Skills — there is nothing to lose. Tick the step to go on.</p>'
+            ? '<p class="tp-empty">No unchecked Skills — there is nothing to lose. Mark the step done to go on.</p>'
             : items.length
             ? items.map(function (x) {
                 return traitPickerRow(kind, x.id, x.text, x.lost, '✗', isSkill && x.checked ? 'checked' : '');
@@ -3210,7 +3210,7 @@ var RULES = {
         ['The Diary',
          '<p>A Diary is a Resource that holds up to <b>four</b> Memories outside your head. A Memory in the Diary gets no new Experiences. If you lose the Diary, every Memory in it is lost too.</p>'],
         ['Skills and Resources',
-         '<p>When told to <b>check</b> a Skill, tick one that isn’t ticked yet and use it in your answer. A checked Skill can’t be checked again.</p>' +
+         '<p>When told to <b>check</b> a Skill, check one that isn’t checked yet and use it in your answer. A checked Skill can’t be checked again.</p>' +
          '<p>When told to <b>lose</b> a Resource, strike one out and say how it went.</p>' +
          '<p>If you must check a Skill but have none unchecked, lose a Resource instead. If you must lose a Resource but have none, check a Skill instead. If you can do neither, the game is over.</p>'],
         ['Characters',
