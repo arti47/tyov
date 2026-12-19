@@ -3497,3 +3497,27 @@ body.keepsake-open { overflow: hidden; }
 .rules-sec p, .rules-sec ul { margin: 0.6em 0 0; line-height: 1.55; }
 .rules-sec ul { padding-left: 1.2em; }
 .rules-sec li { margin-bottom: 0.3em; }
+
+/* Large text (200%) — small uppercase labels stop growing past what their box can hold, so they
+   never run off the bottom bar, into each other (the Night beats) or out of a tile. Text at the
+   normal size is unchanged (the cap is above it on a phone). */
+@media (max-width: 680px) {
+    .tab-btn { font-size: min(0.62rem, 3.1vw); letter-spacing: min(0.06em, 0.4vw); }
+}
+.beats { gap: min(6px, 1.2vw); }
+.beats li { font-size: min(0.6rem, 2.6vw); letter-spacing: min(0.12em, 0.3vw); min-width: min(48px, 12vw); }
+.v-tile { min-width: 0; }
+.v-tile-label { font-size: min(0.68rem, 2.8vw); letter-spacing: min(0.14em, 0.35vw); max-width: 100%; overflow-wrap: anywhere; }
+@media (min-width: 681px) {
+    .v-tile-label { font-size: min(0.68rem, 1.4vw); }
+}
+
+/* Parchment theme: the black-wax (immortal) seals keep light initials — the theme's dark gold
+   text colour is unreadable on black wax. */
+body.light-mode .sigil-immortal { color: var(--on-accent); }
+
+/* So You've Met Chronicle bar: on very narrow phones the buttons wrap to a second line instead of
+   squashing the Arcs | Nights switch and overlapping it. */
+.syma-chron .chron-head { flex-wrap: wrap; row-gap: 8px; }
+.syma-chron .chron-head .seg { flex: 0 0 auto; }
+.syma-chron .chron-head .seg button { white-space: nowrap; }

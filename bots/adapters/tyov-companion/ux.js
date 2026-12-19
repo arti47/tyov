@@ -23,6 +23,21 @@ async function newVampire(u) {
   await u.wait(3000);                                      // the first night opens after the setup closes
   if (await u.sees("Got it")) await u.tap("Got it");       // the step tip
 }
+const shows = (u, css) => u.eval(`(() => { const e = document.querySelector(${JSON.stringify(css)}); return !!(e && e.getClientRects().length); })()`);
+const stage = (u) => u.eval(`(() => { const n = document.getElementById("night"); return n ? n.dataset.stage : ""; })()`);
+// Repeats (learning curve, attempts 2 and 3): the app reopens with the vampire already made, so a
+// person goes back to the Night and finishes the night they left half-done before the task starts.
+async function ready(u) {
+  if (u.attempt === 1 || (await shows(u, "#welcomeOverlay.show")) || (await u.sees("Which story?"))) return newVampire(u);
+  if (!(await shows(u, "#panel-play:not(.hidden) #night"))) await u.tap("Night");
+  for (let i = 0; i < 8 && (await stage(u)) !== "roll"; i++) {
+    if (await u.sees("Got it")) await u.tap("Got it");
+    const st = await stage(u);
+    if (st === "write") { await u.type("Answer the Prompt", "I wait by the window until the candle dies."); await u.tap(await u.sees("Next →") ? "Next →" : "Keep it"); }
+    else if (st === "remember") { await u.tap({ css: "#keepShelf .vessel.is-open, #keepShelf .vessel-new", label: "a Memory with room" }); if (!(await shows(u, "#panel-play:not(.hidden) #night"))) await u.tap("Night"); }
+    else await u.tap("Continue");
+  }
+}
 // One night, from the Roll to the Keep. The Prompt is random, so follow what the screen offers.
 async function night(u, words = "I bury the letter under the chapel floor.") {
   await u.tap("Roll", { result: true });
@@ -44,45 +59,51 @@ module.exports = {
   tasks: [
     { id: "make-vampire", goal: "Open the app for the first time and get a vampire", budget: { taps: 9, seconds: 45 },
       async run(u) {
-        await newVampire(u);
+        await ready(u);
         await u.expect("Roll", "The first night is ready to roll");
       } },
     { id: "first-roll", goal: "Make your first roll and read your Prompt", budget: { taps: 12, seconds: 50 },
       async run(u) {
-        await newVampire(u);
+        await ready(u);
         await u.tap("Roll", { result: true });
         await u.expect("#promptTextDisplay", "The Prompt shows after the roll");
         await u.tap("Continue", { why: "After reading the Prompt, a newcomer looks for a way on" });
       } },
     { id: "first-night", goal: "Play a whole night: roll, answer the Prompt, keep it as a Memory", budget: { taps: 20, seconds: 90 },
       async run(u) {
-        await newVampire(u);
+        await ready(u);
         await night(u);
         await u.expect("Roll", "The night ends and the next one can be rolled");
       } },
     { id: "read-chronicle", goal: "After a night, read it back in the Chronicle", budget: { taps: 22, seconds: 100 },
       async run(u) {
-        await newVampire(u);
+        await ready(u);
         await night(u);
         await u.tap("Chronicle");
         await u.expect("Night 1", "The Chronicle lists the night just played");
       } },
     { id: "see-memories", goal: "Look at your vampire's Memories", budget: { taps: 11, seconds: 45 },
       async run(u) {
-        await newVampire(u);
+        await ready(u);
         await u.tap("Vampire");
         await u.tap("Memories");
         await u.expect("#memoriesContainer .vessel", "The Memories show");
       } },
     { id: "look-up-word", goal: "Find out what an Experience is", budget: { taps: 12, seconds: 45 },
       async run(u) {
-        await newVampire(u);
+        await ready(u);
         await u.tap("Menu");
         await u.tap("What the words mean", { help: true });
         await u.expect("Experience", "The word list explains Experience");
       } },
     { id: "other-game", goal: "Start the other game, So You’ve Met…, and make a first roll", budget: { taps: 10, seconds: 50 },
       async run(u) {
+        // Repeats: the app reopens on the So You've Met game already started — its Prompt must still show.
+        if (u.attempt > 1 && (await shows(u, "body.game-syma"))) {
+          if (!(await shows(u, "#symaPromptText"))) await u.tap("Night");
+          await u.expect("#symaPromptText", "The Prompt is still there after reopening the app");
+          return;
+        }
         await welcome(u);
         await u.tap("So You’ve Met");
         await u.tap("Surprise me");
@@ -91,6 +112,17 @@ module.exports = {
         await u.tap("Roll", { result: true });
         await u.expect("#symaPromptText", "The Prompt shows after the roll");
       } },
+  ],
+  // The rulebooks' own words (checked in the two books' text): the app should say these, not the
+  // other words. TYOV: "check a Skill" (Skills chapter; the book never says tick), "strike out"
+  // (22 times; never "cross out"), Skills are never "abilities". So You've Met: "the Death Die"
+  // in the Coffin ("Skulls, the Death Die & Checking the Coffin"), danger is "Skulls".
+  terms: [
+    { use: "check (a Skill)", not: ["tick", "ticked", "unticked"] },
+    { use: "strike out", not: ["cross out", "crossed out"] },
+    { use: "Skill", not: ["ability", "abilities"] },
+    { use: "Death Die", not: ["hidden die", "hidden d10"] },
+    { use: "Skulls", not: ["danger points"] },
   ],
   // Game words a newcomer won't know, and what to say instead.
   jargon: [
