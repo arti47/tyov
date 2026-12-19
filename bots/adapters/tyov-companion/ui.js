@@ -79,5 +79,8 @@ module.exports = {
     { name: "So You've Met · Chronicle (Arcs)", storage: false, init: NO_INTRO, async open(u) { await mortal(u); await tab(u, "journal"); } },
     { name: "So You've Met · the Coffin", storage: false, init: NO_INTRO, async open(u) { await mortal(u); await menu(u, "openKeeper"); await real(u, "#keeperSheet button[onclick*='symaOpenCoffin']"); } },
   ],
-  accept: [],
+  // Owner-accepted findings (each with a reason).
+  accept: [
+    { kind: "overlap", screen: "Vampire creation|So You've Met · setup", why: "the setup decks' Back / Next bar is sticky at the card's bottom by design: the card scrolls under it" },
+  ],
 };

@@ -3521,3 +3521,7 @@ body.light-mode .sigil-immortal { color: var(--on-accent); }
 .syma-chron .chron-head { flex-wrap: wrap; row-gap: 8px; }
 .syma-chron .chron-head .seg { flex: 0 0 auto; }
 .syma-chron .chron-head .seg button { white-space: nowrap; }
+
+/* Setup review: a long trait chip wraps inside its row instead of sticking out (200% text). */
+.rv-vals { flex: 1 1 auto; }
+.rv-chip { max-width: 100%; overflow-wrap: anywhere; }
