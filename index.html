@@ -426,8 +426,8 @@
     <!-- Header: one compact row — the vampire's name (tap to rename) and a ⋯
          menu holding everything that isn't part of play. -->
     <header class="app-header">
-        <button type="button" id="nameDisplay" class="name-display" onclick="editName(true)" aria-label="Edit your vampire's name" title="Edit name">
-            <span id="nameDisplayText" class="name-display-text"></span>
+        <button type="button" id="nameDisplay" class="name-display" onclick="editName(true)" title="Edit name">
+            <span id="nameDisplayText" class="name-display-text"></span><span class="sr-only"> — edit name</span>
             <svg class="ico ico-quill" aria-hidden="true"><use href="#i-quill"/></svg>
         </button>
         <div class="name-row" id="nameEditRow" hidden>
@@ -456,9 +456,9 @@
     <div id="ageNudge" class="nudge-bar tyov-only"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"/></svg> A generation may have passed. <button class="btn-small" onclick="killAllMortals()">Pass a Century</button> <button class="btn-small btn-strike" onclick="dismissAgeNudge()">Dismiss</button></div>
     <div id="backupNudge" class="nudge-bar tyov-only"><svg class="ico" aria-hidden="true"><use href="#i-save"/></svg> Time for a backup? <button class="btn-small" onclick="exportSaveData()">Back up</button> <button class="btn-small btn-strike" onclick="dismissBackupNudge()">Dismiss</button></div>
 
-    <button id="promptBanner" class="prompt-banner" hidden onclick="showTab('play')" aria-label="Back to tonight’s Prompt">
+    <button id="promptBanner" class="prompt-banner" hidden onclick="showTab('play')">
         <span id="promptBannerLabel" class="pb-label"></span>
-        <span id="promptBannerText" class="pb-text"></span>
+        <span id="promptBannerText" class="pb-text"></span><span class="sr-only"> — back to tonight’s Prompt</span>
     </button>
 
     <main id="main">

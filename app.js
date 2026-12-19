@@ -3119,6 +3119,7 @@ var WELCOME_SEEN_KEY = 'tyov_welcome_seen';
 var tapGuardUntil = 0, tapGuardX = 0, tapGuardY = 0, lastTapX = -999, lastTapY = -999;
 function guardTaps(ms) { tapGuardUntil = Date.now() + (ms || 700); tapGuardX = lastTapX; tapGuardY = lastTapY; }
 document.addEventListener('click', function (ev) {
+    if (ev.detail === 0) return; // a keyboard press (Enter / Space) is never a ghost tap
     if (Date.now() < tapGuardUntil && Math.abs(ev.clientX - tapGuardX) < 40 && Math.abs(ev.clientY - tapGuardY) < 40) {
         ev.preventDefault(); ev.stopPropagation();
         return;
@@ -3915,6 +3916,23 @@ function focusablesIn(container) {
     )).filter(function (x) { return x.offsetParent !== null; });
 }
 // The currently-open overlay whose focus should be trapped, or null.
+// Arrow keys inside a tab bar (← →) or a menu (↑ ↓), plus Home / End — the keyboard pattern those
+// roles promise. Tab still moves through every control as before.
+document.addEventListener('keydown', function (e) {
+    var grp = e.target && e.target.closest && e.target.closest('[role=tablist], [role=menu]');
+    if (!grp) return;
+    var isMenu = grp.getAttribute('role') === 'menu';
+    var keys = isMenu ? { ArrowDown: 1, ArrowUp: -1 } : { ArrowRight: 1, ArrowLeft: -1 };
+    if (!(e.key in keys) && e.key !== 'Home' && e.key !== 'End') return;
+    var items = Array.prototype.filter.call(grp.querySelectorAll(isMenu ? '[role^=menuitem]' : '[role=tab]'),
+        function (b) { return !b.disabled && !b.hidden && b.getClientRects().length; });
+    if (!items.length) return;
+    var i = items.indexOf(e.target.closest(isMenu ? '[role^=menuitem]' : '[role=tab]'));
+    var next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : (i + keys[e.key] + items.length) % items.length;
+    e.preventDefault();
+    items[next].focus();
+});
+
 function openModalEl() {
     var am = el('appModal'); if (am && am.classList.contains('show')) return am;
     if (isOverlayOpen('glossaryOverlay')) return el('glossaryOverlay');
@@ -4724,8 +4742,7 @@ function renderPortrait() {
     tiles.innerHTML = Object.keys(ROOMS).map(function (k) {
         var r = ROOMS[k], d = data[k];
         var hot = r.acts.some(function (a) { return asked.indexOf(a) !== -1; });
-        return '<button type="button" class="v-tile' + (hot ? ' is-suggested' : '') + '" onclick="openRoom(\'' + k + '\')" ' +
-            'aria-label="' + r.label + ': ' + d.n + '">' +
+        return '<button type="button" class="v-tile' + (hot ? ' is-suggested' : '') + '" onclick="openRoom(\'' + k + '\')">' +
             ico(r.icon, 'v-tile-ico') + '<span class="v-tile-n">' + d.n + '</span>' +
             '<span class="v-tile-label">' + r.label + '</span>' + d.pips + '</button>';
     }).join('');

@@ -256,7 +256,7 @@ h3 { font-size: 1.05em; letter-spacing: 0.05em; }
     font-size: 0.9em;
 }
 /* Its own hover: the generic button hover paints it red under red text. */
-.prompt-banner:hover { background: var(--surface-3); border-color: var(--gold); }
+.prompt-banner:hover, .prompt-banner:focus-visible { background: rgba(139, 0, 0, 0.12); border-color: var(--gold); } /* its own resting background: the red label needs it for 4.5:1 */
 .prompt-banner .pb-label { font-weight: bold; color: var(--accent-ink); margin-right: 8px; }
 .prompt-banner .pb-text { font-style: italic; color: var(--ink-soft); }
 .prompt-banner .pb-go { float: right; font-size: 0.8em; color: var(--accent-ink); }

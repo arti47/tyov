@@ -52,7 +52,11 @@ async function night(u, words = "I bury the letter under the chapel floor.") {
   await u.tap("Keep it");
   if (await u.sees("Got it")) await u.tap("Got it");
   // Keep: put the answer into a Memory with room (a new vampire's five Memories each hold one Experience).
+  // An empty answer (the chaos tester types odd input): the app rightly refuses with "Write something
+  // first" — the night can't be kept, so the task stops there (returns false).
+  if (await u.sees("Write something first")) { u.note("Empty answer: the app asked for words first"); return false; }
   await u.tap({ css: "#keepShelf .vessel.is-open", label: "a Memory with room" });
+  return true;
 }
 
 module.exports = {
@@ -73,13 +77,13 @@ module.exports = {
     { id: "first-night", goal: "Play a whole night: roll, answer the Prompt, keep it as a Memory", budget: { taps: 20, seconds: 90 },
       async run(u) {
         await ready(u);
-        await night(u);
+        if (!(await night(u))) return;
         await u.expect("Roll", "The night ends and the next one can be rolled");
       } },
     { id: "read-chronicle", goal: "After a night, read it back in the Chronicle", budget: { taps: 22, seconds: 100 },
       async run(u) {
         await ready(u);
-        await night(u);
+        if (!(await night(u))) return;
         await u.tap("Chronicle");
         await u.expect("Night 1", "The Chronicle lists the night just played");
       } },
