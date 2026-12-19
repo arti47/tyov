@@ -4212,6 +4212,7 @@ function nextBeat() {
     var stage = state.turn ? state.turn.stage : 'roll';
     var sp = nightSplit();
     var next = TYOV.nextStage(stage, sp.loss.length > 0, sp.gain.length > 0);
+    guardTaps(); // a double tap on Continue / Keep it must not land on the next beat's controls
     if (next === 'roll') { finishNight(); return; }
     setStage(next);
     if (next === 'write') {

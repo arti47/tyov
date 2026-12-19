@@ -198,6 +198,7 @@ module.exports = {
     { kind: "still-needs-help", screen: "look-up-word|What the words mean", why: "the task is to open the help, every time" },
     // The Chronicle lists every night kept: each is an equal entry to open.
     { kind: "choice-overload", screen: "Chronicle", why: "one entry per night by design" },
+    { kind: "lost-place", screen: "A thousand years, one night at a time", why: "a reload mid-welcome restarts the four short intro cards; nothing is lost (owner accepted)" },
     { kind: "out-of-thumb", screen: "Night", why: "one-handed reach only; the Roll / Continue pills sit low" },
     // The welcome cards slide by scrolling, which the bot reads as taps doing nothing.
     { kind: "rage-tap", why: "welcome-card scroll artefact" },

@@ -129,8 +129,9 @@ async function playTyov(browser, url, seed) {
             const r = await visible(page, '#btnRoll');
             if (!r) { issues.push('Roll beat with no Roll button'); break; }
             await r.click(); await page.waitForTimeout(500);
-            nights++;
             const s2 = await st();
+            if (s2.stage === 'roll') continue; // a tap within the ghost-tap guard: not rolled, try again
+            nights++;
             log.push(`Night ${nights}: Prompt ${s2.prompt}${'abc'[Math.min(s2.tier, 3) - 1]} — ${s2.acts.join(', ') || 'no steps'}`);
         } else if (s.stage === 'reveal') {
             await (await visible(page, '#night .next-btn')).click(); await page.waitForTimeout(200);

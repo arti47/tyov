@@ -41,7 +41,7 @@ module.exports = {
     { name: "Welcome (first run)", storage: false, init: `try { localStorage.setItem("bots.init", "1"); } catch (_) {}`, open: (u) => u.wait(400) },
     { name: "Which story? (game chooser)", storage: false, init: NO_INTRO, open: (u) => u.wait(400) },
     { name: "Vampire creation · first card", storage: false, init: NO_INTRO, async open(u) { await real(u, "#gamePick button[onclick*=\"'tyov'\"]"); await u.wait(600); } },
-    { name: "Vampire creation · review", storage: false, init: NO_INTRO, async open(u) { await real(u, "#gamePick button[onclick*=\"'tyov'\"]"); await u.wait(800); await real(u, "#wizSurprise"); await u.wait(600); } },
+    { name: "Vampire creation · review", storage: false, init: NO_INTRO, async open(u) { await real(u, "#gamePick button[onclick*=\"'tyov'\"]"); await u.wait(800); await real(u, "#wizSurprise"); await u.wait(600); await u.page.evaluate(() => document.querySelectorAll("#setupWizard, #setupWizard *").forEach((e) => { e.scrollTop = 0; })); await u.wait(200); } },
     // The Night
     { name: "Night · roll", open: (u) => tab(u, "play") },
     { name: "Night · read (Prompt 6a)", async open(u) { await rollTo6(u); } },
